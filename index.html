@@ -39,8 +39,9 @@ section{position:relative;z-index:5;padding:120px 0}
 #stage canvas{width:100%;height:100%;display:block}
 body.grab-on,body.grab-on *{cursor:grab!important}
 body.grabbing,body.grabbing *{cursor:grabbing!important}
-.assemble{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;min-height:46px;padding:12px 22px;border-radius:999px;border:0;background:var(--cheddar);color:#09090B;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 12px 30px -10px rgba(255,184,0,.6);transition:transform .4s var(--ease),background .3s}
-.assemble:hover{transform:translateX(-50%) scale(1.04)}
+/* кнопка живёт внутри Hero: правый нижний угол первого экрана, не поверх формы */
+.assemble{position:absolute;right:max(var(--gutter),calc(50% - 584px));bottom:28px;z-index:60;min-height:46px;padding:12px 22px;border-radius:999px;border:0;background:var(--cheddar);color:#09090B;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 12px 30px -10px rgba(255,184,0,.6);transition:transform .4s var(--ease),background .3s}
+.assemble:hover{transform:scale(1.04)}
 .assemble[aria-pressed="true"]{background:var(--fire);color:#fff}
 
 /* header */
@@ -73,7 +74,7 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .badge{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--text);margin-bottom:28px}
 .badge i{width:8px;height:8px;border-radius:50%;background:var(--fire);box-shadow:0 0 0 0 rgba(255,85,0,.7);animation:pulse 1.8s infinite}
 @keyframes pulse{to{box-shadow:0 0 0 12px rgba(255,85,0,0)}}
-.hero h1{font-size:clamp(44px,9.4vw,118px);margin-bottom:26px}
+.hero h1{font-size:clamp(44px,8vw,112px);margin-bottom:26px}
 .hero h1 em{font-style:normal;color:transparent;-webkit-text-stroke:1.5px var(--cheddar)}
 .lead{font-size:clamp(16px,1.5vw,19px);color:var(--muted);max-width:44ch;margin-bottom:36px}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px}
@@ -182,7 +183,8 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
   .nav a{font-family:Unbounded,sans-serif;font-weight:900;font-size:28px;color:var(--text);letter-spacing:-.03em}
   .nav.open{opacity:1;pointer-events:auto}
   .burger{display:flex}
-  .hero{align-items:flex-end;padding:120px 0 56px}
+  .hero{align-items:flex-end;padding:120px 0 96px}
+  .assemble{bottom:20px;right:var(--gutter)}
   .hero-stats{gap:22px}
   .hero-stats b{font-size:26px}
   .hdr-r .btn.sm{display:none}
@@ -211,8 +213,6 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 
 <div id="stage" aria-hidden="true"></div>
 <div class="cursor-glow" id="cglow" aria-hidden="true"></div>
-<button class="assemble" id="assembleBtn" type="button" aria-pressed="false">✋ Разобрать руками</button>
-
 <header class="hdr" id="hdr">
   <div class="wrap hdr-in">
     <a href="#top" class="logo">SMASH <span>//</span> LAB</a>
@@ -247,6 +247,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
           <div><b>0</b><span>компромиссов</span></div>
         </div>
       </div>
+      <button class="assemble" id="assembleBtn" type="button" aria-pressed="false">✋ Разобрать руками</button>
     </div>
   </section>
 
@@ -712,6 +713,7 @@ form.addEventListener('submit', async (e) => {
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const stage = document.getElementById('stage');
 const glowEl = document.getElementById('cglow');
@@ -789,9 +791,9 @@ const bunBumpTex = noiseTexture(3);
 const bunMap = paintTexture((g, s) => {
   /* верх (полюс купола) — золотисто-карамельный, низ — светлый поджаренный срез */
   const grad = g.createLinearGradient(0, 0, 0, s);
-  grad.addColorStop(0, '#D98A2E');
-  grad.addColorStop(0.55, '#EDB15A');
-  grad.addColorStop(1, '#F8DDA6');
+  grad.addColorStop(0, '#A85A1C');
+  grad.addColorStop(0.55, '#C87528');
+  grad.addColorStop(1, '#E7A65E');
   g.fillStyle = grad;
   g.fillRect(0, 0, s, s);
   for (let i = 0; i < 300; i++) {
@@ -1007,7 +1009,7 @@ function addLayer(key, h, children) {
   const g = new THREE.Group();
   children.forEach((c) => g.add(c));
   g.scale.setScalar(0.0001);
-  g.userData = { key, h, on: false, lift: 0, vy: 0, dragY: 0 }; // lift — текущий подъём слоя (пружина), dragY — цель от перетаскивания
+  g.userData = { key, h, on: false, lift: 0, vy: 0, dragY: 0, hoverT: 0 }; // lift — текущий подъём слоя (пружина), dragY — цель от перетаскивания
   root.add(g);
   LAYERS.push(g);
   return g;
@@ -1048,7 +1050,7 @@ setBuild({ patties: 2, cheese: 'cheddar', sauce: 'smash', extras: [] });
 window.addEventListener('smash:build', (e) => setBuild(e.detail));
 
 /* scroll state → explode 0..1 */
-const state = { explode: 0, away: 0, manual: false };
+const state = { explode: 0, away: 0, manual: false, spread: 0, glb: false };
 if (window.gsap && window.ScrollTrigger) {
   const tl = gsap.timeline({
     scrollTrigger: { trigger: '#meat', start: 'top 70%', endTrigger: '#order', end: 'top 60%', scrub: 1.2 }
@@ -1074,6 +1076,7 @@ addEventListener('pointermove', (e) => {
 const tilt = { x: 0, z: 0 };
 const spin = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, back: false };
 const drag = { active: false, id: -1, x: 0, y: 0, layer: null, ang: 0 };
+let hoverLayer = null; // слой под курсором (подсветка + grab) — только в режиме разбора
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const screenPt = new THREE.Vector3();
@@ -1100,8 +1103,7 @@ addEventListener('pointerdown', (e) => {
   if (isUI(e.target)) return;
   const layer = hitLayer(e.clientX, e.clientY);
   if (!layer) return;
-  const k = layer.userData.key;
-  const liftable = state.manual && (k === 'top' || k.startsWith('patty') || k.startsWith('cheese'));
+  const liftable = state.manual; // в режиме разбора тянется любой слой
   drag.active = true;
   drag.id = e.pointerId;
   drag.x = e.clientX;
@@ -1117,6 +1119,7 @@ addEventListener('pointermove', (e) => {
   if (!drag.active || e.pointerId !== drag.id) {
     if (!drag.active && e.pointerType === 'mouse') {
       const over = !isUI(e.target) && hitLayer(e.clientX, e.clientY);
+      hoverLayer = over || null;
       document.body.classList.toggle('grab-on', !!over);
     }
     return;
@@ -1165,6 +1168,8 @@ assembleBtn.addEventListener('click', () => {
   assembleBtn.textContent = state.manual ? '⟲ Собрать обратно' : '✋ Разобрать руками';
   spin.back = !state.manual; // «Собрать обратно» — вращение плавно возвращается в ноль
   spin.vx = spin.vy = spin.vz = 0;
+  /* слои разъезжаются в воздухе (spread 0→1) и пружинно садятся обратно (1→0) */
+  gsap.to(state, { spread: state.manual ? 1 : 0, duration: 0.9, ease: 'back.out(1.2)', overwrite: true });
 });
 
 const clock = new THREE.Clock();
@@ -1184,8 +1189,9 @@ function frame() {
   const s = w < 430 ? 0.72 : w < 860 ? 0.9 : 1;
 
   const a = state.away;
-  const targetX = desk ? 2.9 * (1 - e) + 3.4 * a : 0;
-  const targetY = desk ? 0 : 1.1 * (1 - e) - 3.2 * a;
+  /* десктоп: бургер правее и ниже — не залезает на заголовок слева */
+  const targetX = desk ? 3.6 * (1 - e) + 3.9 * a : 0;
+  const targetY = desk ? -0.55 : 1.1 * (1 - e) - 3.2 * a;
   burger.position.x += (targetX - burger.position.x) * 0.06;
   burger.position.y += (targetY + Math.sin(t * 1.2) * 0.12 * (1 - a) - burger.position.y) * 0.08;
   /* наклон от курсора + вращение пользователя (spin) с инерцией */
@@ -1203,23 +1209,29 @@ function frame() {
   burger.scale.setScalar(s * (1 - 0.45 * a));
   stage.style.opacity = String(1 - 0.75 * a);
 
-  /* слои: плавный масштаб появления/исчезновения + взрыв-схема по видимым слоям */
+  /* слои: масштаб появления + разъезд в воздухе (spread) + подъём от перетаскивания и hover */
   const total = LAYERS.reduce((sum, L) => sum + (L.userData.on ? L.userData.h : 0), 0);
   let y = -total / 2 + 0.1;
   let k = 0;
+  const hov = state.manual ? hoverLayer : null;
+  const sp = state.spread;
   for (const L of LAYERS) {
     const d = L.userData;
     /* пружинная сборка: при «Собрать обратно» цель подъёма = 0 */
     if (!state.manual) d.dragY = 0;
-    d.vy = (d.dragY - d.lift) * 0.14 + d.vy * 0.72;
+    d.hoverT += ((L === hov ? 1 : 0) - d.hoverT) * 0.15;
+    const goal = d.dragY + d.hoverT * 0.12;
+    d.vy = (goal - d.lift) * 0.14 + d.vy * 0.72;
     d.lift += d.vy;
-    L.position.y += (y + e * 0.2 * k + d.lift - L.position.y) * 0.12;
-    L.rotation.y = e * 0.25 * (k % 2 ? 1 : -1);
+    const base = (y + e * 0.2 * k) * (1 + 0.6 * sp); // разъезд расширяет стопку от центра
+    L.position.y += (base + d.lift - L.position.y) * 0.12;
+    L.rotation.y = e * 0.25 * (k % 2 ? 1 : -1) + sp * 0.18 * (k % 2 ? -1 : 1);
     const sc = L.scale.x + ((d.on ? 1 : 0.0001) - L.scale.x) * 0.16;
     L.scale.setScalar(sc);
-    L.visible = sc > 0.02;
+    L.visible = !state.glb && sc > 0.02;
     if (d.on) { y += d.h; k++; }
   }
+  glbRoot.visible = state.glb;
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1230,6 +1242,41 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 });
+
+/* ---- реальная 3D-модель бургера (.glb): грузим с таймаутом 3 с, иначе — PBR-фолбэк ---- */
+const GLB_URL = ''; // прямая ссылка на публичный .glb бургера (с CORS). Пока пусто — сразу фолбэк
+const GLB_TIMEOUT = 3000;
+const glbRoot = new THREE.Group();
+glbRoot.visible = false;
+root.add(glbRoot);
+
+/* фолбэк: приглушённые блики и более глубокий запечённый цвет булочки #C87528 — плавно */
+function softenProcedural() {
+  gsap.to([MAT.brioche, MAT.toasted], { envMapIntensity: 0.45, duration: 1.2, ease: 'power2.out' });
+}
+function loadBurgerGLB(url) {
+  const loader = new GLTFLoader();
+  const load = new Promise((res, rej) => loader.load(url, res, undefined, rej));
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), GLB_TIMEOUT));
+  return Promise.race([load, timeout]);
+}
+if (GLB_URL) {
+  loadBurgerGLB(GLB_URL).then((gltf) => {
+    const model = gltf.scene;
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    model.position.sub(box.getCenter(new THREE.Vector3()));
+    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const fit = new THREE.Group();
+    fit.add(model);
+    fit.scale.setScalar(2.4 / Math.max(size.x, size.y, size.z, 1e-6));
+    glbRoot.add(fit);
+    state.glb = true; // цельная модель: слоёв нет, разбирать нечего
+    assembleBtn.hidden = true;
+  }).catch(() => softenProcedural());
+} else {
+  softenProcedural();
+}
 </script>
 </body>
 </html>
