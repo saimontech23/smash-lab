@@ -28,15 +28,20 @@ a{color:inherit;text-decoration:none}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;font-weight:900;letter-spacing:-.03em;line-height:.95}
 .wrap{width:min(1200px,100%);margin:0 auto;padding:0 var(--gutter)}
-section{position:relative;z-index:1;padding:120px 0}
+section{position:relative;z-index:5;padding:120px 0}
 .eyebrow{display:inline-block;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--cheddar);font-weight:600;margin-bottom:18px}
 .muted{color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 :focus-visible{outline:2px solid var(--cheddar);outline-offset:3px}
 
 /* 3D stage */
-#stage{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity .6s var(--ease)}
+#stage{position:fixed;inset:0;z-index:1;pointer-events:none;transition:opacity .6s var(--ease)}
 #stage canvas{width:100%;height:100%;display:block}
+body.grab-on,body.grab-on *{cursor:grab!important}
+body.grabbing,body.grabbing *{cursor:grabbing!important}
+.assemble{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;min-height:46px;padding:12px 22px;border-radius:999px;border:0;background:var(--cheddar);color:#09090B;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 12px 30px -10px rgba(255,184,0,.6);transition:transform .4s var(--ease),background .3s}
+.assemble:hover{transform:translateX(-50%) scale(1.04)}
+.assemble[aria-pressed="true"]{background:var(--fire);color:#fff}
 
 /* header */
 .hdr{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .4s,backdrop-filter .4s,border-color .4s;border-bottom:1px solid transparent}
@@ -64,7 +69,7 @@ section{position:relative;z-index:1;padding:120px 0}
 
 /* hero */
 .hero{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:110px 0 80px}
-.hero-copy{max-width:560px}
+.hero-copy{max-width:560px;position:relative;z-index:5}
 .badge{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--text);margin-bottom:28px}
 .badge i{width:8px;height:8px;border-radius:50%;background:var(--fire);box-shadow:0 0 0 0 rgba(255,85,0,.7);animation:pulse 1.8s infinite}
 @keyframes pulse{to{box-shadow:0 0 0 12px rgba(255,85,0,0)}}
@@ -81,7 +86,7 @@ section{position:relative;z-index:1;padding:120px 0}
 .meat-head h2{font-size:clamp(40px,6vw,76px);margin-bottom:18px}
 .meat-head p{color:var(--muted);max-width:46ch}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:26px 22px 22px;min-height:260px;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .4s,transform .5s var(--ease)}
+.card{position:relative;z-index:5;background:rgba(18,18,21,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:var(--radius);padding:26px 22px 22px;min-height:260px;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .4s,transform .5s var(--ease)}
 .card:nth-child(2){margin-top:64px}
 .card:nth-child(4){margin-top:32px}
 .card:hover{border-color:rgba(255,184,0,.35);transform:translateY(-4px)}
@@ -92,7 +97,7 @@ section{position:relative;z-index:1;padding:120px 0}
 .meta span{font-size:12px;padding:6px 10px;border-radius:999px;background:var(--surface-2);color:var(--text)}
 
 /* builder */
-.builder{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.builder{background:rgba(18,18,21,.55);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .b-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:56px;align-items:start}
 .b-title{font-size:clamp(38px,5.5vw,68px);margin-bottom:40px}
 .group{margin-bottom:34px}
@@ -105,7 +110,7 @@ section{position:relative;z-index:1;padding:120px 0}
 .chip input:checked + span{background:var(--cheddar);color:#09090B;border-color:var(--cheddar);font-weight:600}
 .chip input:focus-visible + span{outline:2px solid var(--fire);outline-offset:3px}
 .select{width:100%;min-height:52px;padding:12px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);appearance:none;-webkit-appearance:none;cursor:pointer}
-.receipt{position:sticky;top:110px;background:var(--bg);border:1px solid var(--line);border-radius:28px;padding:34px 30px}
+.receipt{position:sticky;top:110px;z-index:5;background:rgba(9,9,11,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:28px;padding:34px 30px}
 .receipt .big{font-family:Unbounded,sans-serif;font-weight:900;font-size:clamp(64px,8vw,104px);letter-spacing:-.04em;line-height:.9}
 .receipt .big small{font-size:.32em;color:var(--muted);letter-spacing:0;margin-left:6px}
 .receipt .price{font-family:Unbounded,sans-serif;font-weight:800;font-size:34px;letter-spacing:-.03em;margin:22px 0 18px;color:var(--cheddar)}
@@ -123,7 +128,7 @@ section{position:relative;z-index:1;padding:120px 0}
 .filters button{min-height:42px;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;transition:all .3s}
 .filters button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 .dishes{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-.dish{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .5s var(--ease),border-color .4s}
+.dish{position:relative;z-index:5;background:rgba(18,18,21,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .5s var(--ease),border-color .4s}
 .dish:hover{transform:translateY(-6px);border-color:rgba(255,85,0,.4)}
 .dish-img{position:relative;aspect-ratio:4/3;background:radial-gradient(circle at 30% 30%,#FFB800 0%,#FF5500 45%,#2a0f05 100%)}
 .dish-img img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
@@ -140,7 +145,7 @@ section{position:relative;z-index:1;padding:120px 0}
 .order{padding-bottom:140px}
 .o-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
 .o-title{font-size:clamp(40px,6vw,76px);margin-bottom:22px}
-.o-form{background:rgba(18,18,21,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:28px;padding:32px}
+.o-form{position:relative;z-index:5;background:rgba(18,18,21,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:28px;padding:32px}
 .field{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
 .field label,.field legend{font-size:13px;color:var(--muted)}
 .input,.textarea{width:100%;min-height:52px;padding:12px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);transition:border-color .3s}
@@ -160,7 +165,7 @@ fieldset.field{border:0;padding:0;min-width:0}
 .status{font-size:14px;min-height:22px;margin-top:14px;color:var(--cheddar)}
 
 /* footer */
-footer{padding:48px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px;position:relative;z-index:1;background:var(--bg)}
+footer{padding:48px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px;position:relative;z-index:5;background:var(--bg)}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 
 /* responsive */
@@ -206,6 +211,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 
 <div id="stage" aria-hidden="true"></div>
 <div class="cursor-glow" id="cglow" aria-hidden="true"></div>
+<button class="assemble" id="assembleBtn" type="button" aria-pressed="false">✋ Разобрать руками</button>
 
 <header class="hdr" id="hdr">
   <div class="wrap hdr-in">
@@ -581,8 +587,46 @@ const MENU = [
   { name: 'Inferno Hot', desc: 'Халапеньо, острый соус, чеддер и котлета прожарки.', price: 590, tags: ['spicy'], tag: 'Острый', img: 'img/burger-3.jpg' },
   { name: 'Truffle Black', desc: 'Двойная котлета, трюфельный айоли и дорблю.', price: 790, tags: ['double', 'spicy'], tag: 'Трюфель', img: 'img/burger-4.jpg' }
 ];
+/* Встроенные SVG-иллюстрации: запасной вариант, если JPEG не загрузился */
+const FALLBACK = [
+  { bg: ['#FFB800', '#FF5500'], patty: '#3b1d10', bun: '#D98B2B', chili: false },
+  { bg: ['#FF7A1A', '#7a1c00'], patty: '#2a120a', bun: '#C9781F', chili: false },
+  { bg: ['#FF3B2F', '#3a0000'], patty: '#3b1d10', bun: '#D98B2B', chili: true },
+  { bg: ['#3a3a44', '#08080a'], patty: '#1c1410', bun: '#8a5a2b', chili: false, gold: true }
+];
+const dishFallback = (d, i) => {
+  const f = FALLBACK[i] || FALLBACK[0];
+  const chili = f.chili
+    ? [[250, 250], [330, 230], [420, 252], [500, 228], [560, 250]].map(([x, y]) =>
+        `<ellipse cx="${x}" cy="${y}" rx="26" ry="9" fill="#2ecc40" transform="rotate(-20 ${x} ${y})"/>`).join('')
+    : '';
+  const truffle = f.gold
+    ? [[260, 352], [340, 370], [430, 348], [510, 368], [580, 352]].map(([x, y]) =>
+        `<circle cx="${x}" cy="${y}" r="6" fill="#d4a017"/>`).join('')
+    : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs><radialGradient id="g" cx="30%" cy="25%" r="85%">
+    <stop offset="0" stop-color="${f.bg[0]}"/><stop offset="1" stop-color="${f.bg[1]}"/></radialGradient></defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <ellipse cx="400" cy="530" rx="300" ry="28" fill="rgba(0,0,0,.35)"/>
+  ${chili}
+  <path d="M170 292 Q400 70 630 292 Z" fill="${f.bun}"/>
+  <g fill="#FFF3D6" opacity=".85">
+    <ellipse cx="290" cy="200" rx="10" ry="6"/><ellipse cx="360" cy="168" rx="10" ry="6"/>
+    <ellipse cx="440" cy="168" rx="10" ry="6"/><ellipse cx="510" cy="200" rx="10" ry="6"/>
+    <ellipse cx="400" cy="130" rx="10" ry="6"/></g>
+  <rect x="186" y="300" width="428" height="30" rx="12" fill="#FFC93C"/>
+  <rect x="180" y="334" width="440" height="72" rx="30" fill="${f.patty}"/>
+  ${truffle}
+  <rect x="190" y="410" width="420" height="18" rx="9" fill="#5fbf4a"/>
+  <path d="M180 436 H620 Q620 496 560 496 H240 Q180 496 180 436 Z" fill="${f.bun}"/>
+  <rect x="24" y="24" width="${d.tag.length * 16 + 36}" height="44" rx="22" fill="#09090b" opacity=".75"/>
+  <text x="42" y="54" font-family="Arial,sans-serif" font-size="24" font-weight="700" fill="#FFB800">${d.tag}</text>
+</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+};
 const dishesEl = document.getElementById('dishes');
-MENU.forEach((d) => {
+MENU.forEach((d, idx) => {
   const art = document.createElement('article');
   art.className = 'dish';
   art.dataset.tags = d.tags.join(' ');
@@ -600,7 +644,10 @@ MENU.forEach((d) => {
       </div>
     </div>`;
   const img = art.querySelector('img');
-  img.addEventListener('error', () => art.classList.add('no-img'));
+  img.addEventListener('error', () => {
+    img.addEventListener('error', () => art.classList.add('no-img'), { once: true });
+    img.src = dishFallback(d, idx);
+  }, { once: true });
   art.querySelector('button').addEventListener('click', () => {
     const line = `• ${d.name} — ${d.price} ₽`;
     orderEl.value = orderEl.value ? orderEl.value + '\n' + line : line;
@@ -659,8 +706,12 @@ form.addEventListener('submit', async (e) => {
 </script>
 
 <!-- 3D scene: Three.js + ScrollTrigger scrub -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
 
 const stage = document.getElementById('stage');
 const glowEl = document.getElementById('cglow');
@@ -675,11 +726,14 @@ renderer.setSize(innerWidth, innerHeight);
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
+/* студийное окружение: настоящие блики на булочке, сыре и томатах */
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
 camera.position.set(0, 0.6, 10.5);
 
 /* lights: studio key + warm grill (follows cursor) + контровой свет #FF6B00 / #FFB800 */
-scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+scene.add(new THREE.AmbientLight(0xffffff, 0.3));
 const key = new THREE.DirectionalLight(0xfff4e6, 2.2);
 key.position.set(4, 6, 6);
 key.castShadow = true;
@@ -733,11 +787,11 @@ const bumpTex = noiseTexture(2);
 const bunBumpTex = noiseTexture(3);
 /* румяная булочка: золотисто-карамельный градиент + пятна прожарки */
 const bunMap = paintTexture((g, s) => {
-  const grad = g.createRadialGradient(s * 0.45, s * 0.4, s * 0.08, s / 2, s / 2, s * 0.7);
-  grad.addColorStop(0, '#F7C56E');
-  grad.addColorStop(0.5, '#E3963F');
-  grad.addColorStop(0.85, '#B45F1C');
-  grad.addColorStop(1, '#8A4215');
+  /* верх (полюс купола) — золотисто-карамельный, низ — светлый поджаренный срез */
+  const grad = g.createLinearGradient(0, 0, 0, s);
+  grad.addColorStop(0, '#D98A2E');
+  grad.addColorStop(0.55, '#EDB15A');
+  grad.addColorStop(1, '#F8DDA6');
   g.fillStyle = grad;
   g.fillRect(0, 0, s, s);
   for (let i = 0; i < 300; i++) {
@@ -761,17 +815,63 @@ const pattyMap = paintTexture((g, s) => {
   }
 });
 
-/* materials */
+/* томат (срез): сочная мякоть с камерами, семечками и прожилками */
+const tomatoCutMap = paintTexture((g, s) => {
+  const grad = g.createRadialGradient(s / 2, s / 2, s * 0.05, s / 2, s / 2, s * 0.5);
+  grad.addColorStop(0, '#FF8A70');
+  grad.addColorStop(0.6, '#E83A2A');
+  grad.addColorStop(1, '#B3170F');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.3;
+    const cx = s / 2 + Math.cos(a) * s * 0.22, cy = s / 2 + Math.sin(a) * s * 0.22;
+    g.fillStyle = 'rgba(255,230,190,0.55)';
+    g.beginPath(); g.ellipse(cx, cy, s * 0.12, s * 0.1, a, 0, Math.PI * 2); g.fill();
+    for (let j = 0; j < 14; j++) {
+      g.fillStyle = '#FFE9A8';
+      g.beginPath();
+      g.ellipse(cx + (Math.random() - 0.5) * s * 0.12, cy + (Math.random() - 0.5) * s * 0.1, 3, 5, Math.random() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.strokeStyle = 'rgba(255,220,200,0.25)';
+  g.lineWidth = 1.5;
+  for (let i = 0; i < 24; i++) {
+    const a = Math.random() * Math.PI * 2;
+    g.beginPath();
+    g.moveTo(s / 2, s / 2);
+    g.quadraticCurveTo(s / 2 + Math.cos(a + 0.4) * s * 0.25, s / 2 + Math.sin(a + 0.4) * s * 0.25, s / 2 + Math.cos(a) * s * 0.5, s / 2 + Math.sin(a) * s * 0.5);
+    g.stroke();
+  }
+});
+/* кудрявый салат: ярко-зелёный с светлыми и тёмными прожилками */
+const lettuceMap = paintTexture((g, s) => {
+  g.fillStyle = '#6FCB3E';
+  g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 90; i++) {
+    g.strokeStyle = Math.random() < 0.5 ? 'rgba(210,255,170,0.45)' : 'rgba(40,110,20,0.35)';
+    g.lineWidth = 0.8 + Math.random() * 1.6;
+    const x = Math.random() * s, y = Math.random() * s;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + (Math.random() - 0.5) * 60, y + (Math.random() - 0.5) * 60, x + (Math.random() - 0.5) * 90, y + (Math.random() - 0.5) * 90);
+    g.stroke();
+  }
+});
+
+/* materials (PBR: roughness / metalness / clearcoat / iridescence) */
 const MAT = {
-  brioche: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: bunMap, bumpMap: bunBumpTex, bumpScale: 0.8, roughness: 0.35, clearcoat: 0.25 }),
-  toasted: new THREE.MeshStandardMaterial({ color: 0xd08a3c, roughness: 0.35, bumpMap: bunBumpTex, bumpScale: 0.5 }),
+  brioche: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: bunMap, bumpMap: bunBumpTex, bumpScale: 0.4, roughness: 0.28, clearcoat: 0.35, clearcoatRoughness: 0.2 }),
+  toasted: new THREE.MeshStandardMaterial({ color: 0xe9b06a, roughness: 0.4, bumpMap: bunBumpTex, bumpScale: 0.5 }),
   seed: new THREE.MeshStandardMaterial({ color: 0xf6eed8, roughness: 0.5 }),
-  onion: new THREE.MeshPhysicalMaterial({ color: 0x9e2d5c, roughness: 0.35, clearcoat: 0.4 }),
-  tomato: new THREE.MeshPhysicalMaterial({ color: 0xe03a2a, roughness: 0.35, clearcoat: 0.6 }),
-  lettuce: new THREE.MeshStandardMaterial({ color: 0x7cc94a, roughness: 0.7, side: THREE.DoubleSide }),
-  cheddar: new THREE.MeshPhysicalMaterial({ color: 0xffb800, roughness: 0.35, clearcoat: 0.3, side: THREE.DoubleSide }),
+  onion: new THREE.MeshPhysicalMaterial({ color: 0xa8325f, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.15, iridescence: 0.6, iridescenceIOR: 1.3, iridescenceThicknessRange: [200, 500] }),
+  tomatoSide: new THREE.MeshPhysicalMaterial({ color: 0xd82e20, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.15, sheen: 0.4, sheenColor: new THREE.Color(0xff8a70) }),
+  tomatoCut: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tomatoCutMap, roughness: 0.3, clearcoat: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0xffb09a) }),
+  lettuce: new THREE.MeshStandardMaterial({ color: 0xffffff, map: lettuceMap, roughness: 0.55, side: THREE.DoubleSide }),
+  cheddar: new THREE.MeshPhysicalMaterial({ color: 0xffb800, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.1, side: THREE.DoubleSide }),
   dorblu: new THREE.MeshStandardMaterial({ color: 0xf2e8c0, roughness: 0.4, side: THREE.DoubleSide }),
-  patty: new THREE.MeshStandardMaterial({ color: 0xffffff, map: pattyMap, roughness: 0.8, bumpMap: bumpTex, bumpScale: 2.5 }),
+  patty: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: pattyMap, roughness: 0.75, bumpMap: bumpTex, bumpScale: 0.08, clearcoat: 0.18, clearcoatRoughness: 0.35 }),
   bacon: new THREE.MeshStandardMaterial({ color: 0xc8503a, roughness: 0.5, bumpMap: bumpTex, bumpScale: 0.3 }),
   jalapeno: new THREE.MeshPhysicalMaterial({ color: 0x4f9a2a, roughness: 0.3, clearcoat: 0.5 }),
   sauce: {
@@ -869,7 +969,8 @@ function makeRings() {
 }
 function makeTomatoes() {
   const g = new THREE.Group();
-  [0.04, 0.13].forEach((yy) => { const t = mesh(tomatoGeo, MAT.tomato); t.position.y = yy; g.add(t); });
+  /* группы геометрии: 0 — бок, 1 и 2 — срезы сверху и снизу */
+  [0.04, 0.13].forEach((yy) => { const t = mesh(tomatoGeo, [MAT.tomatoSide, MAT.tomatoCut, MAT.tomatoCut]); t.position.y = yy; g.add(t); });
   return g;
 }
 function makeBacon() {
@@ -906,7 +1007,7 @@ function addLayer(key, h, children) {
   const g = new THREE.Group();
   children.forEach((c) => g.add(c));
   g.scale.setScalar(0.0001);
-  g.userData = { key, h, on: false };
+  g.userData = { key, h, on: false, lift: 0, vy: 0, dragY: 0 }; // lift — текущий подъём слоя (пружина), dragY — цель от перетаскивания
   root.add(g);
   LAYERS.push(g);
   return g;
@@ -947,7 +1048,7 @@ setBuild({ patties: 2, cheese: 'cheddar', sauce: 'smash', extras: [] });
 window.addEventListener('smash:build', (e) => setBuild(e.detail));
 
 /* scroll state → explode 0..1 */
-const state = { explode: 0 };
+const state = { explode: 0, away: 0, manual: false };
 if (window.gsap && window.ScrollTrigger) {
   const tl = gsap.timeline({
     scrollTrigger: { trigger: '#meat', start: 'top 70%', endTrigger: '#order', end: 'top 60%', scrub: 1.2 }
@@ -955,6 +1056,8 @@ if (window.gsap && window.ScrollTrigger) {
   tl.to(state, { explode: 1, ease: 'none', duration: 1 })
     .to(state, { explode: 1, duration: 1 })
     .to(state, { explode: 0, ease: 'none', duration: 1 });
+  /* скролл по «Меню» и «Доставке»: бургер уходит вбок, уменьшается и растворяется в фоне */
+  gsap.to(state, { away: 1, ease: 'none', scrollTrigger: { trigger: '#menu', start: 'top 80%', end: 'bottom 60%', scrub: 1 } });
 }
 
 /* pointer tilt + idle float + курсорное свечение */
@@ -966,6 +1069,103 @@ addEventListener('pointermove', (e) => {
   glow.tx = e.clientX;
   glow.ty = e.clientY;
 }, { passive: true });
+
+/* ---- интерактив: вращение 360° с инерцией, разбор слоёв руками, пружинная сборка ---- */
+const tilt = { x: 0, z: 0 };
+const spin = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, back: false };
+const drag = { active: false, id: -1, x: 0, y: 0, layer: null, ang: 0 };
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const screenPt = new THREE.Vector3();
+const UI_SEL = 'button,a,input,select,textarea,label,.card,.dish,.receipt,.o-form,.chip,.hdr,.nav,.assemble';
+const isUI = (el) => !!(el && el.closest && el.closest(UI_SEL));
+/* какой слой бургера под указателем (или null) — через Raycaster */
+function hitLayer(cx, cy) {
+  ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(root.children, true);
+  for (const h of hits) {
+    let o = h.object;
+    while (o && o.parent !== root) o = o.parent;
+    if (o && o.visible && o.userData.on) return o;
+  }
+  return null;
+}
+function burgerCenterPx() {
+  screenPt.setFromMatrixPosition(root.matrixWorld).project(camera);
+  return { x: (screenPt.x + 1) / 2 * innerWidth, y: (1 - screenPt.y) / 2 * innerHeight };
+}
+addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (isUI(e.target)) return;
+  const layer = hitLayer(e.clientX, e.clientY);
+  if (!layer) return;
+  const k = layer.userData.key;
+  const liftable = state.manual && (k === 'top' || k.startsWith('patty') || k.startsWith('cheese'));
+  drag.active = true;
+  drag.id = e.pointerId;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  drag.layer = liftable ? layer : null;
+  const c = burgerCenterPx();
+  drag.ang = Math.atan2(e.clientY - c.y, e.clientX - c.x);
+  spin.back = false;
+  spin.vx = spin.vy = spin.vz = 0;
+  document.body.classList.add('grabbing');
+});
+addEventListener('pointermove', (e) => {
+  if (!drag.active || e.pointerId !== drag.id) {
+    if (!drag.active && e.pointerType === 'mouse') {
+      const over = !isUI(e.target) && hitLayer(e.clientX, e.clientY);
+      document.body.classList.toggle('grab-on', !!over);
+    }
+    return;
+  }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  if (drag.layer) {
+    /* тянем слой вверх/вниз: вверх — подъём, пределы ограничены */
+    const d = drag.layer.userData;
+    d.dragY = Math.min(3, Math.max(-0.4, d.dragY - (dy / innerHeight) * 6));
+  } else {
+    /* свободное вращение: горизонталь — Y, вертикаль — X, круговое движение вокруг центра — Z */
+    const c = burgerCenterPx();
+    const a = Math.atan2(e.clientY - c.y, e.clientX - c.x);
+    let da = a - drag.ang;
+    if (da > Math.PI) da -= Math.PI * 2;
+    if (da < -Math.PI) da += Math.PI * 2;
+    drag.ang = a;
+    spin.vy = dx * 0.008;
+    spin.vx = dy * 0.008;
+    spin.vz = da;
+    spin.y += spin.vy;
+    spin.x += spin.vx;
+    spin.z += spin.vz;
+  }
+}, { passive: true });
+const endDrag = (e) => {
+  if (!drag.active || e.pointerId !== drag.id) return;
+  drag.active = false;
+  drag.layer = null;
+  document.body.classList.remove('grabbing');
+};
+addEventListener('pointerup', endDrag);
+addEventListener('pointercancel', endDrag);
+/* на телефоне: если палец начался на бургере — не скроллим страницу, а крутим бургер */
+addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1 || isUI(e.target)) return;
+  const t = e.touches[0];
+  if (hitLayer(t.clientX, t.clientY)) e.preventDefault();
+}, { passive: false });
+const assembleBtn = document.getElementById('assembleBtn');
+assembleBtn.addEventListener('click', () => {
+  state.manual = !state.manual;
+  assembleBtn.setAttribute('aria-pressed', String(state.manual));
+  assembleBtn.textContent = state.manual ? '⟲ Собрать обратно' : '✋ Разобрать руками';
+  spin.back = !state.manual; // «Собрать обратно» — вращение плавно возвращается в ноль
+  spin.vx = spin.vy = spin.vz = 0;
+});
 
 const clock = new THREE.Clock();
 function frame() {
@@ -983,14 +1183,25 @@ function frame() {
   const desk = w > 860;
   const s = w < 430 ? 0.72 : w < 860 ? 0.9 : 1;
 
-  const targetX = desk ? 2.9 * (1 - e) : 0;
-  const targetY = desk ? 0 : 1.1 * (1 - e);
+  const a = state.away;
+  const targetX = desk ? 2.9 * (1 - e) + 3.4 * a : 0;
+  const targetY = desk ? 0 : 1.1 * (1 - e) - 3.2 * a;
   burger.position.x += (targetX - burger.position.x) * 0.06;
-  burger.position.y += (targetY + Math.sin(t * 1.2) * 0.12 - burger.position.y) * 0.08;
-  burger.rotation.y = t * 0.25;
-  burger.rotation.x += (mouse.y * 0.35 - burger.rotation.x) * 0.08;
-  burger.rotation.z += (-mouse.x * 0.2 - burger.rotation.z) * 0.08;
-  burger.scale.setScalar(s);
+  burger.position.y += (targetY + Math.sin(t * 1.2) * 0.12 * (1 - a) - burger.position.y) * 0.08;
+  /* наклон от курсора + вращение пользователя (spin) с инерцией */
+  tilt.x += (mouse.y * 0.35 - tilt.x) * 0.08;
+  tilt.z += (-mouse.x * 0.2 - tilt.z) * 0.08;
+  if (!drag.active) {
+    if (spin.back) {
+      spin.x *= 0.9; spin.y *= 0.9; spin.z *= 0.9;
+    } else {
+      spin.x += spin.vx; spin.y += spin.vy; spin.z += spin.vz;
+      spin.vx *= 0.94; spin.vy *= 0.94; spin.vz *= 0.94;
+    }
+  }
+  burger.rotation.set(tilt.x + spin.x, t * 0.25 + spin.y, tilt.z + spin.z);
+  burger.scale.setScalar(s * (1 - 0.45 * a));
+  stage.style.opacity = String(1 - 0.75 * a);
 
   /* слои: плавный масштаб появления/исчезновения + взрыв-схема по видимым слоям */
   const total = LAYERS.reduce((sum, L) => sum + (L.userData.on ? L.userData.h : 0), 0);
@@ -998,7 +1209,11 @@ function frame() {
   let k = 0;
   for (const L of LAYERS) {
     const d = L.userData;
-    L.position.y += (y + e * 0.2 * k - L.position.y) * 0.12;
+    /* пружинная сборка: при «Собрать обратно» цель подъёма = 0 */
+    if (!state.manual) d.dragY = 0;
+    d.vy = (d.dragY - d.lift) * 0.14 + d.vy * 0.72;
+    d.lift += d.vy;
+    L.position.y += (y + e * 0.2 * k + d.lift - L.position.y) * 0.12;
     L.rotation.y = e * 0.25 * (k % 2 ? 1 : -1);
     const sc = L.scale.x + ((d.on ? 1 : 0.0001) - L.scale.x) * 0.16;
     L.scale.setScalar(sc);
