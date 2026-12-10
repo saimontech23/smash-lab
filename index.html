@@ -713,7 +713,6 @@ form.addEventListener('submit', async (e) => {
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const stage = document.getElementById('stage');
 const glowEl = document.getElementById('cglow');
@@ -1002,6 +1001,7 @@ function makeJalapeno() {
 
 /* ---- слои собираются один раз; конструктор лишь включает/выключает их ---- */
 const root = new THREE.Group();
+root.visible = true; // локальная PBR-модель бургера всегда на экране
 scene.add(root);
 const burger = root;
 const LAYERS = [];
@@ -1050,7 +1050,7 @@ setBuild({ patties: 2, cheese: 'cheddar', sauce: 'smash', extras: [] });
 window.addEventListener('smash:build', (e) => setBuild(e.detail));
 
 /* scroll state → explode 0..1 */
-const state = { explode: 0, away: 0, manual: false, spread: 0, glb: false };
+const state = { explode: 0, away: 0, manual: false, spread: 0 };
 if (window.gsap && window.ScrollTrigger) {
   const tl = gsap.timeline({
     scrollTrigger: { trigger: '#meat', start: 'top 70%', endTrigger: '#order', end: 'top 60%', scrub: 1.2 }
@@ -1228,10 +1228,9 @@ function frame() {
     L.rotation.y = e * 0.25 * (k % 2 ? 1 : -1) + sp * 0.18 * (k % 2 ? -1 : 1);
     const sc = L.scale.x + ((d.on ? 1 : 0.0001) - L.scale.x) * 0.16;
     L.scale.setScalar(sc);
-    L.visible = !state.glb && sc > 0.02;
+    L.visible = sc > 0.02;
     if (d.on) { y += d.h; k++; }
   }
-  glbRoot.visible = state.glb;
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1243,40 +1242,9 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-/* ---- реальная 3D-модель бургера (.glb): грузим с таймаутом 3 с, иначе — PBR-фолбэк ---- */
-const GLB_URL = ''; // прямая ссылка на публичный .glb бургера (с CORS). Пока пусто — сразу фолбэк
-const GLB_TIMEOUT = 3000;
-const glbRoot = new THREE.Group();
-glbRoot.visible = false;
-root.add(glbRoot);
-
-/* фолбэк: приглушённые блики и более глубокий запечённый цвет булочки #C87528 — плавно */
-function softenProcedural() {
-  gsap.to([MAT.brioche, MAT.toasted], { envMapIntensity: 0.45, duration: 1.2, ease: 'power2.out' });
-}
-function loadBurgerGLB(url) {
-  const loader = new GLTFLoader();
-  const load = new Promise((res, rej) => loader.load(url, res, undefined, rej));
-  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), GLB_TIMEOUT));
-  return Promise.race([load, timeout]);
-}
-if (GLB_URL) {
-  loadBurgerGLB(GLB_URL).then((gltf) => {
-    const model = gltf.scene;
-    const box = new THREE.Box3().setFromObject(model);
-    const size = box.getSize(new THREE.Vector3());
-    model.position.sub(box.getCenter(new THREE.Vector3()));
-    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    const fit = new THREE.Group();
-    fit.add(model);
-    fit.scale.setScalar(2.4 / Math.max(size.x, size.y, size.z, 1e-6));
-    glbRoot.add(fit);
-    state.glb = true; // цельная модель: слоёв нет, разбирать нечего
-    assembleBtn.hidden = true;
-  }).catch(() => softenProcedural());
-} else {
-  softenProcedural();
-}
+/* мягкие блики на булочке: envMapIntensity 0.45, без белого пересвета (цвет #C87528 — в bunMap) */
+MAT.brioche.envMapIntensity = 0.45;
+MAT.toasted.envMapIntensity = 0.45;
 </script>
 </body>
 </html>
