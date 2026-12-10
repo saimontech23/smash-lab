@@ -147,8 +147,16 @@ section{position:relative;z-index:1;padding:120px 0}
 .input:focus,.textarea:focus,.select:focus{outline:none;border-color:var(--cheddar)}
 .textarea{min-height:110px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.modes{display:flex;gap:10px;border:0;flex-wrap:wrap}
-.modes label{flex:1}
+fieldset.field{border:0;padding:0;min-width:0}
+.modes{display:flex;gap:4px;flex-wrap:nowrap;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2)}
+.modes label{flex:1;display:flex}
+.modes .chip span{flex:1;justify-content:center;min-height:44px;border-color:transparent;background:transparent}
+.modes .chip:hover span{border-color:transparent}
+.modes .chip input:checked + span{background:var(--cheddar);border-color:var(--cheddar)}
+
+/* курсорное неоново-янтарное свечение */
+.cursor-glow{position:fixed;left:0;top:0;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,rgba(255,85,0,.55) 0%,rgba(255,184,0,.25) 40%,rgba(255,85,0,0) 70%);filter:blur(80px);opacity:.85;mix-blend-mode:screen;pointer-events:none;z-index:0;will-change:transform}
+@media (hover:none){.cursor-glow{display:none}}
 .status{font-size:14px;min-height:22px;margin-top:14px;color:var(--cheddar)}
 
 /* footer */
@@ -197,6 +205,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 <body>
 
 <div id="stage" aria-hidden="true"></div>
+<div class="cursor-glow" id="cglow" aria-hidden="true"></div>
 
 <header class="hdr" id="hdr">
   <div class="wrap hdr-in">
@@ -319,6 +328,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
           <div class="chips">
             <label class="chip"><input type="checkbox" name="extra" value="bacon"><span>Бекон</span></label>
             <label class="chip"><input type="checkbox" name="extra" value="jalapeno"><span>Халапеньо</span></label>
+            <label class="chip"><input type="checkbox" name="extra" value="tomato"><span>Томаты</span></label>
             <label class="chip"><input type="checkbox" name="extra" value="truffle"><span>Трюфельный айоли</span></label>
           </div>
         </div>
@@ -503,12 +513,12 @@ const stageEl = document.getElementById('stage');
 });
 
 /* ---------- BUILDER ---------- */
-const PRICE = { base: 290, patty: 150, cheese: { cheddar: 40, dorblu: 70, double: 90 }, extras: { bacon: 60, jalapeno: 30, truffle: 80 } };
-const WEIGHT = { base: 180, patty: 100, sauce: 15, cheese: { cheddar: 20, dorblu: 25, double: 40 }, extras: { bacon: 25, jalapeno: 10, truffle: 15 } };
+const PRICE = { base: 290, patty: 150, cheese: { cheddar: 40, dorblu: 70, double: 90 }, extras: { bacon: 60, jalapeno: 30, tomato: 25, truffle: 80 } };
+const WEIGHT = { base: 180, patty: 100, sauce: 15, cheese: { cheddar: 20, dorblu: 25, double: 40 }, extras: { bacon: 25, jalapeno: 10, tomato: 20, truffle: 15 } };
 const NAMES = {
   cheese: { cheddar: 'Чеддер', dorblu: 'Дорблю', double: 'Двойной' },
   sauce: { smash: 'Фирменный SMASH', bbq: 'Барбекю', garlic: 'Чесночный' },
-  extras: { bacon: 'Бекон', jalapeno: 'Халапеньо', truffle: 'Трюфельный айоли' }
+  extras: { bacon: 'Бекон', jalapeno: 'Халапеньо', tomato: 'Томаты', truffle: 'Трюфельный айоли' }
 };
 const MAX_WEIGHT = 700;
 const wOut = document.getElementById('wOut');
@@ -653,6 +663,7 @@ form.addEventListener('submit', async (e) => {
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const stage = document.getElementById('stage');
+const glowEl = document.getElementById('cglow');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 const mobileLike = innerWidth < 860;
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobileLike ? 1.5 : 2));
@@ -667,8 +678,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
 camera.position.set(0, 0.6, 10.5);
 
-/* lights: soft studio + warm grill from below */
-scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+/* lights: studio key + warm grill (follows cursor) + контровой свет #FF6B00 / #FFB800 */
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
 const key = new THREE.DirectionalLight(0xfff4e6, 2.2);
 key.position.set(4, 6, 6);
 key.castShadow = true;
@@ -678,6 +689,12 @@ scene.add(key);
 const rim = new THREE.DirectionalLight(0xffb27a, 1.1);
 rim.position.set(-5, 3, -4);
 scene.add(rim);
+const rimOrange = new THREE.DirectionalLight(0xff6b00, 2.0);
+rimOrange.position.set(-6, 2.5, -5);
+scene.add(rimOrange);
+const rimGold = new THREE.DirectionalLight(0xffb800, 1.6);
+rimGold.position.set(6, 1.5, -4);
+scene.add(rimGold);
 const grill = new THREE.PointLight(0xff5500, 3, 12, 1.6);
 grill.position.set(0, -3, 2);
 scene.add(grill);
@@ -687,8 +704,8 @@ floor.position.y = -2.6;
 floor.receiveShadow = true;
 scene.add(floor);
 
-/* procedural bump texture */
-function noiseTexture() {
+/* procedural textures */
+function noiseTexture(repeat) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
@@ -701,25 +718,67 @@ function noiseTexture() {
   g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(2, 2);
+  t.repeat.set(repeat, repeat);
   return t;
 }
-const bumpTex = noiseTexture();
+function paintTexture(draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  draw(c.getContext('2d'), c.width);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const bumpTex = noiseTexture(2);
+const bunBumpTex = noiseTexture(3);
+/* румяная булочка: золотисто-карамельный градиент + пятна прожарки */
+const bunMap = paintTexture((g, s) => {
+  const grad = g.createRadialGradient(s * 0.45, s * 0.4, s * 0.08, s / 2, s / 2, s * 0.7);
+  grad.addColorStop(0, '#F7C56E');
+  grad.addColorStop(0.5, '#E3963F');
+  grad.addColorStop(0.85, '#B45F1C');
+  grad.addColorStop(1, '#8A4215');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 300; i++) {
+    g.fillStyle = `rgba(110,45,10,${Math.random() * 0.12})`;
+    g.beginPath();
+    g.arc(Math.random() * s, Math.random() * s, Math.random() * 7 + 1, 0, Math.PI * 2);
+    g.fill();
+  }
+});
+/* котлета: тёмная корочка прожарки к краям */
+const pattyMap = paintTexture((g, s) => {
+  const grad = g.createRadialGradient(s / 2, s / 2, s * 0.1, s / 2, s / 2, s * 0.6);
+  grad.addColorStop(0, '#5E2E15');
+  grad.addColorStop(0.7, '#2E150A');
+  grad.addColorStop(1, '#0F0603');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 400; i++) {
+    g.fillStyle = `rgba(0,0,0,${Math.random() * 0.25})`;
+    g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+  }
+});
 
 /* materials */
 const MAT = {
-  brioche: new THREE.MeshStandardMaterial({ color: 0xe0a048, roughness: 0.6 }),
-  toasted: new THREE.MeshStandardMaterial({ color: 0xb86a22, roughness: 0.7 }),
+  brioche: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: bunMap, bumpMap: bunBumpTex, bumpScale: 0.8, roughness: 0.35, clearcoat: 0.25 }),
+  toasted: new THREE.MeshStandardMaterial({ color: 0xd08a3c, roughness: 0.35, bumpMap: bunBumpTex, bumpScale: 0.5 }),
   seed: new THREE.MeshStandardMaterial({ color: 0xf6eed8, roughness: 0.5 }),
   onion: new THREE.MeshPhysicalMaterial({ color: 0x9e2d5c, roughness: 0.35, clearcoat: 0.4 }),
   tomato: new THREE.MeshPhysicalMaterial({ color: 0xe03a2a, roughness: 0.35, clearcoat: 0.6 }),
   lettuce: new THREE.MeshStandardMaterial({ color: 0x7cc94a, roughness: 0.7, side: THREE.DoubleSide }),
-  cheddar: new THREE.MeshPhysicalMaterial({ color: 0xffb800, roughness: 0.35, clearcoat: 0.3 }),
-  dorblu: new THREE.MeshStandardMaterial({ color: 0xf2e8c0, roughness: 0.4 }),
-  patty: new THREE.MeshStandardMaterial({ color: 0x3b1d10, roughness: 0.85, bumpMap: bumpTex, bumpScale: 2.5 }),
-  sauce: { smash: new THREE.MeshStandardMaterial({ color: 0xffc46b, roughness: 0.3 }),
-           bbq: new THREE.MeshStandardMaterial({ color: 0x6b1e0e, roughness: 0.4 }),
-           garlic: new THREE.MeshStandardMaterial({ color: 0xf3ebd2, roughness: 0.4 }) }
+  cheddar: new THREE.MeshPhysicalMaterial({ color: 0xffb800, roughness: 0.35, clearcoat: 0.3, side: THREE.DoubleSide }),
+  dorblu: new THREE.MeshStandardMaterial({ color: 0xf2e8c0, roughness: 0.4, side: THREE.DoubleSide }),
+  patty: new THREE.MeshStandardMaterial({ color: 0xffffff, map: pattyMap, roughness: 0.8, bumpMap: bumpTex, bumpScale: 2.5 }),
+  bacon: new THREE.MeshStandardMaterial({ color: 0xc8503a, roughness: 0.5, bumpMap: bumpTex, bumpScale: 0.3 }),
+  jalapeno: new THREE.MeshPhysicalMaterial({ color: 0x4f9a2a, roughness: 0.3, clearcoat: 0.5 }),
+  sauce: {
+    smash: new THREE.MeshStandardMaterial({ color: 0xffc46b, roughness: 0.3 }),
+    bbq: new THREE.MeshStandardMaterial({ color: 0x6b1e0e, roughness: 0.4 }),
+    garlic: new THREE.MeshStandardMaterial({ color: 0xf3ebd2, roughness: 0.4 })
+  }
 };
 
 /* shared geometries */
@@ -735,28 +794,41 @@ const pattyGeo = new THREE.CylinderGeometry(1.02, 1.02, 0.2, 40, 3, false);
   }
   pattyGeo.computeVertexNormals();
 }
-const cheeseGeo = new THREE.CylinderGeometry(1.12, 1.12, 0.04, 44, 1, false);
+/* расплавленный чеддер: сетка с радиальными кольцами, края сползают, уголки свисают язычками */
+const cheeseGeo = new THREE.RingGeometry(0.001, 1.12, 72, 10);
 {
   const p = cheeseGeo.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const r = Math.hypot(x, z) / 1.12;
-    p.setY(i, y - 0.12 * Math.pow(r, 4)); // загнутые края
+    const x = p.getX(i), y = p.getY(i);
+    const r = Math.min(1, Math.hypot(x, y) / 1.12);
+    const th = Math.atan2(y, x);
+    const droop = 0.1 * Math.pow(r, 4) + 0.08 * Math.pow(r, 6) * Math.pow(Math.max(0, Math.cos(th * 4)), 3);
+    const ripple = 0.012 * Math.sin(x * 7 + y * 5) * r;
+    p.setZ(i, -droop + ripple); // после поворота по X это станет высотой
   }
+  cheeseGeo.rotateX(-Math.PI / 2);
   cheeseGeo.computeVertexNormals();
 }
-const lettuceGeo = new THREE.CircleGeometry(1.28, 40, 10);
-lettuceGeo.rotateX(-Math.PI / 2);
+/* салат айсберг: волнистый край и кудри */
+const lettuceGeo = new THREE.RingGeometry(0.001, 1.28, 64, 18);
 {
   const p = lettuceGeo.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i);
-    p.setY(i, 0.05 * Math.sin(x * 5) + 0.04 * Math.cos(z * 6));
+    const x = p.getX(i), y = p.getY(i);
+    const r = Math.hypot(x, y) / 1.28;
+    const th = Math.atan2(y, x);
+    const frill = 1 + 0.06 * Math.sin(th * 9) * r;
+    const curl = 0.09 * Math.sin(r * 11 + th * 3) * r + 0.05 * Math.cos(th * 5) * r * r;
+    p.setXYZ(i, x * frill, y * frill, curl);
   }
+  lettuceGeo.rotateX(-Math.PI / 2);
   lettuceGeo.computeVertexNormals();
 }
 const tomatoGeo = new THREE.CylinderGeometry(0.97, 0.97, 0.08, 40);
 const sauceGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.04, 40);
+const baconGeo = new THREE.CapsuleGeometry(0.07, 0.6, 4, 10);
+baconGeo.rotateZ(Math.PI / 2);
+const jalGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.04, 12);
 
 function mesh(geo, mat) { return new THREE.Mesh(geo, mat); }
 
@@ -765,11 +837,13 @@ function makeTopBun() {
   const dome = mesh(domeGeo, MAT.brioche);
   dome.scale.set(1.25, 0.8, 1.25);
   g.add(dome);
-  for (let i = 0; i < 26; i++) {
-    const phi = 0.25 + Math.random() * 0.95;
+  /* кунжут утоплен в поверхность булочки */
+  for (let i = 0; i < 34; i++) {
+    const phi = 0.3 + Math.random() * 0.9;
     const th = Math.random() * Math.PI * 2;
+    const k = 0.955;
     const s = mesh(seedGeo, MAT.seed);
-    s.position.set(1.25 * Math.sin(phi) * Math.cos(th), 0.8 * Math.cos(phi), 1.25 * Math.sin(phi) * Math.sin(th));
+    s.position.set(1.25 * k * Math.sin(phi) * Math.cos(th), 0.8 * k * Math.cos(phi), 1.25 * k * Math.sin(phi) * Math.sin(th));
     s.scale.set(1.6, 0.8, 1);
     s.rotation.set(Math.random(), Math.random(), Math.random());
     g.add(s);
@@ -784,73 +858,90 @@ function makeBottomBun() {
   return mesh(new THREE.LatheGeometry(pts, 48), MAT.toasted);
 }
 function makeRings() {
-  return [[0.92, 0.2], [0.8, 0.27], [0.66, 0.34]].map(([r, y]) => {
+  const g = new THREE.Group();
+  [[0.92, 0.06], [0.8, 0.13], [0.66, 0.2]].forEach(([r, y]) => {
     const t = mesh(new THREE.TorusGeometry(r, 0.055, 10, 44), MAT.onion);
     t.rotation.x = Math.PI / 2;
     t.position.y = y;
-    return t;
+    g.add(t);
   });
+  return g;
+}
+function makeTomatoes() {
+  const g = new THREE.Group();
+  [0.04, 0.13].forEach((yy) => { const t = mesh(tomatoGeo, MAT.tomato); t.position.y = yy; g.add(t); });
+  return g;
+}
+function makeBacon() {
+  const g = new THREE.Group();
+  const spots = [[-0.32, -0.3, 0.5], [0.28, -0.16, -0.9], [-0.18, 0.34, 1.2], [0.36, 0.3, -0.4]];
+  spots.forEach(([x, z, ry]) => {
+    const s = mesh(baconGeo, MAT.bacon);
+    s.scale.set(1, 0.5, 1);
+    s.position.set(x, 0.035, z);
+    s.rotation.y = ry;
+    g.add(s);
+  });
+  return g;
+}
+function makeJalapeno() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.399; // золотой угол — ровное распределение колечек
+    const r = 0.3 + 0.6 * Math.sqrt((i + 0.5) / 12);
+    const s = mesh(jalGeo, MAT.jalapeno);
+    s.position.set(Math.cos(a) * r, 0.02, Math.sin(a) * r);
+    s.rotation.set(0.15 * Math.sin(i), a, 0);
+    g.add(s);
+  }
+  return g;
 }
 
-/* assemble burger from layers; each layer = THREE.Group with userData.base / idx */
-function buildBurger(b) {
-  const root = new THREE.Group();
-  const layers = [];
-  const add = (y, children) => {
-    const g = new THREE.Group();
-    g.position.y = y;
-    g.userData.base = y;
-    g.userData.idx = layers.length;
-    children.forEach((c) => g.add(c));
-    root.add(g);
-    layers.push(g);
-    return g;
-  };
-  let y = 0;
-  add(0, [makeBottomBun()]);
-  y = 0.22;
-  add(y + 0.02, [mesh(sauceGeo, MAT.sauce[b.sauce] || MAT.sauce.smash)]);
-  y = 0.27;
-  const patties = [];
-  for (let i = 0; i < b.patties; i++) {
-    const m = mesh(pattyGeo, MAT.patty);
-    m.position.y = 0.1 + i * 0.22;
-    patties.push(m);
-  }
-  add(y, patties);
-  y += b.patties * 0.22;
-  const nC = b.cheese === 'double' ? 2 : 1;
-  const cheeses = [];
-  for (let i = 0; i < nC; i++) {
-    const c = mesh(cheeseGeo, b.cheese === 'dorblu' ? MAT.dorblu : MAT.cheddar);
-    c.position.y = 0.02 + i * 0.06;
-    c.rotation.y = i * 0.7;
-    cheeses.push(c);
-  }
-  add(y, cheeses);
-  y += 0.06 * nC + 0.02;
-  add(y, [mesh(lettuceGeo, MAT.lettuce)]);
-  y += 0.1;
-  const veg = [];
-  [0.04, 0.13].forEach((yy) => { const t = mesh(tomatoGeo, MAT.tomato); t.position.y = yy; veg.push(t); });
-  makeRings().forEach((r) => veg.push(r));
-  add(y, veg);
-  y += 0.42;
-  add(y, [makeTopBun()]);
-  const total = y + 0.8;
-  root.position.y = -total / 2 + 0.1;
-  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { root, layers };
+/* ---- слои собираются один раз; конструктор лишь включает/выключает их ---- */
+const root = new THREE.Group();
+scene.add(root);
+const burger = root;
+const LAYERS = [];
+function addLayer(key, h, children) {
+  const g = new THREE.Group();
+  children.forEach((c) => g.add(c));
+  g.scale.setScalar(0.0001);
+  g.userData = { key, h, on: false };
+  root.add(g);
+  LAYERS.push(g);
+  return g;
 }
 
-let burger = null;
-let layers = [];
+const sauceMesh = mesh(sauceGeo, MAT.sauce.smash);
+sauceMesh.position.y = 0.02;
+const pattyMeshes = [0, 1, 2].map(() => { const m = mesh(pattyGeo, MAT.patty); m.position.y = 0.1; return m; });
+const cheeseMeshes = [0, 1].map(() => { const m = mesh(cheeseGeo, MAT.cheddar); m.position.y = 0.02; return m; });
+
+addLayer('bottom', 0.22, [makeBottomBun()]);
+addLayer('sauce', 0.04, [sauceMesh]);
+pattyMeshes.forEach((m, i) => addLayer('patty' + i, 0.22, [m]));
+cheeseMeshes.forEach((m, i) => addLayer('cheese' + i, 0.06, [m]));
+addLayer('bacon', 0.08, [makeBacon()]);
+addLayer('lettuce', 0.1, [mesh(lettuceGeo, MAT.lettuce)]);
+addLayer('tomato', 0.17, [makeTomatoes()]);
+addLayer('jalapeno', 0.06, [makeJalapeno()]);
+addLayer('rings', 0.24, [makeRings()]);
+addLayer('top', 0.8, [makeTopBun()]);
+root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
 function setBuild(b) {
-  if (burger) scene.remove(burger);
-  const built = buildBurger(b);
-  burger = built.root;
-  layers = built.layers;
-  scene.add(burger);
+  const ex = new Set(b.extras || []);
+  sauceMesh.material = MAT.sauce[b.sauce] || MAT.sauce.smash;
+  cheeseMeshes.forEach((m) => { m.material = b.cheese === 'dorblu' ? MAT.dorblu : MAT.cheddar; });
+  const on = {
+    patty0: b.patties >= 1, patty1: b.patties >= 2, patty2: b.patties >= 3,
+    cheese1: b.cheese === 'double',
+    bacon: ex.has('bacon'), tomato: ex.has('tomato'), jalapeno: ex.has('jalapeno')
+  };
+  for (const L of LAYERS) {
+    const k = L.userData.key;
+    L.userData.on = k in on ? on[k] : true;
+  }
 }
 setBuild({ patties: 2, cheese: 'cheddar', sauce: 'smash', extras: [] });
 window.addEventListener('smash:build', (e) => setBuild(e.detail));
@@ -866,11 +957,14 @@ if (window.gsap && window.ScrollTrigger) {
     .to(state, { explode: 0, ease: 'none', duration: 1 });
 }
 
-/* pointer tilt + idle float */
+/* pointer tilt + idle float + курсорное свечение */
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+const glow = { x: innerWidth / 2, y: innerHeight / 2, tx: innerWidth / 2, ty: innerHeight / 2 };
 addEventListener('pointermove', (e) => {
   mouse.tx = e.clientX / innerWidth - 0.5;
   mouse.ty = e.clientY / innerHeight - 0.5;
+  glow.tx = e.clientX;
+  glow.ty = e.clientY;
 }, { passive: true });
 
 const clock = new THREE.Clock();
@@ -879,26 +973,37 @@ function frame() {
   const e = state.explode;
   mouse.x += (mouse.tx - mouse.x) * 0.06;
   mouse.y += (mouse.ty - mouse.y) * 0.06;
+  glow.x += (glow.tx - glow.x) * 0.1;
+  glow.y += (glow.ty - glow.y) * 0.1;
+  if (glowEl) glowEl.style.transform = `translate3d(${glow.x}px, ${glow.y}px, 0)`;
+  /* тёплый PointLight едет за курсором и даёт живые блики на бургере */
+  grill.position.set((glow.x / innerWidth - 0.5) * 7, -3 - (glow.y / innerHeight - 0.5) * 3, 2);
 
   const w = innerWidth;
   const desk = w > 860;
   const s = w < 430 ? 0.72 : w < 860 ? 0.9 : 1;
 
-  if (burger) {
-    const targetX = desk ? 2.9 * (1 - e) : 0;
-    const targetY = desk ? 0 : 1.1 * (1 - e);
-    burger.position.x += (targetX - burger.position.x) * 0.06;
-    burger.position.y += (targetY + Math.sin(t * 1.2) * 0.12 - burger.position.y) * 0.08;
-    burger.rotation.y = t * 0.25;
-    burger.rotation.x += (mouse.y * 0.35 - burger.rotation.x) * 0.08;
-    burger.rotation.z += (-mouse.x * 0.2 - burger.rotation.z) * 0.08;
-    burger.scale.setScalar(s);
-    // взрыв-схема: слои разъезжаются по Y, idx задаёт порядок
-    for (const L of layers) {
-      const i = L.userData.idx;
-      L.position.y = L.userData.base + e * 0.2 * i;
-      L.rotation.y = e * 0.25 * (i % 2 ? 1 : -1);
-    }
+  const targetX = desk ? 2.9 * (1 - e) : 0;
+  const targetY = desk ? 0 : 1.1 * (1 - e);
+  burger.position.x += (targetX - burger.position.x) * 0.06;
+  burger.position.y += (targetY + Math.sin(t * 1.2) * 0.12 - burger.position.y) * 0.08;
+  burger.rotation.y = t * 0.25;
+  burger.rotation.x += (mouse.y * 0.35 - burger.rotation.x) * 0.08;
+  burger.rotation.z += (-mouse.x * 0.2 - burger.rotation.z) * 0.08;
+  burger.scale.setScalar(s);
+
+  /* слои: плавный масштаб появления/исчезновения + взрыв-схема по видимым слоям */
+  const total = LAYERS.reduce((sum, L) => sum + (L.userData.on ? L.userData.h : 0), 0);
+  let y = -total / 2 + 0.1;
+  let k = 0;
+  for (const L of LAYERS) {
+    const d = L.userData;
+    L.position.y += (y + e * 0.2 * k - L.position.y) * 0.12;
+    L.rotation.y = e * 0.25 * (k % 2 ? 1 : -1);
+    const sc = L.scale.x + ((d.on ? 1 : 0.0001) - L.scale.x) * 0.16;
+    L.scale.setScalar(sc);
+    L.visible = sc > 0.02;
+    if (d.on) { y += d.h; k++; }
   }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
