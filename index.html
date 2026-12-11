@@ -34,15 +34,23 @@ section{position:relative;z-index:5;padding:120px 0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 :focus-visible{outline:2px solid var(--cheddar);outline-offset:3px}
 
-/* 3D stage: фиксированный холст за контентом, бургер живёт в нём */
-#stage{position:fixed;inset:0;z-index:1;pointer-events:none;will-change:opacity}
-#stage canvas{width:100%;height:100%;display:block}
-body.grab-on,body.grab-on *{cursor:grab!important}
-body.grabbing,body.grabbing *{cursor:grabbing!important}
-/* кнопка живёт внутри Hero: правый нижний угол первого экрана, не fixed */
-.assemble{position:absolute;right:max(var(--gutter),calc(50% - 584px));bottom:28px;z-index:60;min-height:46px;padding:12px 22px;border-radius:999px;border:0;background:var(--cheddar);color:#09090B;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 12px 30px -10px rgba(255,184,0,.6);transition:transform .4s var(--ease),background .3s}
-.assemble:hover{transform:scale(1.04)}
-.assemble[aria-pressed="true"]{background:var(--fire);color:#fff}
+/* hero-бургер: фото с вырезом (img/hero-burger.png). Лежит в document-координатах и летает по секциям из JS.
+   perspective + preserve-3d дают объём при наклоне за курсором; pointer-events выключены, клики уходят под него */
+#hb{position:absolute;left:0;top:0;width:460px;z-index:6;pointer-events:none;transform-origin:0 0;will-change:transform,opacity}
+.hb-tilt{position:relative;width:100%;aspect-ratio:1200/855;transform-style:preserve-3d;will-change:transform}
+.hb-img{position:relative;width:100%;height:100%;object-fit:contain;transform:translateZ(40px);filter:drop-shadow(0 36px 40px rgba(0,0,0,.7)) drop-shadow(0 0 48px rgba(255,85,0,.22))}
+.hb-fallback{position:absolute;inset:10%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFB800 0%,#FF5500 45%,#2a0f05 100%);box-shadow:0 40px 60px -20px rgba(0,0,0,.8)}
+.hb-glow{position:absolute;inset:-14% -10%;background:radial-gradient(ellipse at 50% 55%,rgba(255,85,0,.32),rgba(255,184,0,.08) 42%,transparent 70%);filter:blur(28px);z-index:-1}
+.hb-shadow{position:absolute;left:14%;right:14%;bottom:-3%;height:8%;background:radial-gradient(ellipse at center,rgba(0,0,0,.75),transparent 70%);filter:blur(8px);transform:translateZ(-30px)}
+.hb-glare{position:absolute;inset:0;background:radial-gradient(circle at var(--gx,50%) var(--gy,40%),rgba(255,255,255,.2),transparent 42%);mix-blend-mode:screen;transform:translateZ(60px);pointer-events:none}
+.hb-badges{position:absolute;inset:0;transform:translateZ(90px)}
+.hb-pos{position:absolute;width:0;height:0}
+.hb-badge{position:absolute;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(9,9,11,.85);border:1px solid rgba(255,184,0,.45);color:var(--text);font-size:13px;font-weight:600;line-height:1;box-shadow:0 12px 30px -10px rgba(255,184,0,.55);backdrop-filter:blur(6px)}
+.hb-badge b{font-family:Unbounded,sans-serif;font-weight:800;color:var(--cheddar)}
+.hb-badge span{color:var(--muted);font-weight:400}
+/* hero: текст слева, слот бургера справа (его центр — точка, куда прилетает фото) */
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) min(460px,42vw);align-items:center;gap:40px}
+.hero-slot{width:min(460px,42vw);aspect-ratio:1200/855}
 
 /* header */
 .hdr{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .4s,backdrop-filter .4s,border-color .4s;border-bottom:1px solid transparent}
@@ -177,10 +185,6 @@ fieldset.field{border:0;padding:0;min-width:0}
 .modes .chip input:checked + span{background:var(--cheddar);border-color:transparent}
 .status{font-size:14px;min-height:22px;margin-top:14px;color:var(--cheddar)}
 
-/* подсказка слоя при наведении (3D-сцена) */
-.layer-tip{position:fixed;left:0;top:0;z-index:70;pointer-events:none;padding:8px 14px;border-radius:999px;background:rgba(9,9,11,.85);border:1px solid rgba(255,184,0,.35);color:var(--text);font-size:13px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .25s var(--ease)}
-.layer-tip.on{opacity:1}
-
 /* курсорное неоново-янтарное свечение */
 .cursor-glow{position:fixed;left:0;top:0;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,rgba(255,85,0,.55) 0%,rgba(255,184,0,.25) 40%,rgba(255,85,0,0) 70%);filter:blur(80px);opacity:.85;mix-blend-mode:screen;pointer-events:none;z-index:0;will-change:transform}
 @media (hover:none){.cursor-glow{display:none}}
@@ -207,7 +211,8 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
   .nav.open{opacity:1;pointer-events:auto}
   .burger{display:flex}
   .hero{align-items:flex-end;padding:120px 0 96px}
-  .assemble{bottom:20px;right:var(--gutter)}
+  .hero .wrap{grid-template-columns:minmax(0,1fr)}
+  .hero-slot{display:none}
   .hero-stats{gap:22px}
   .hero-stats b{font-size:26px}
   .hdr-r .btn.sm{display:none}
@@ -236,7 +241,17 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 </head>
 <body>
 
-<div id="stage" aria-hidden="true"></div>
+<!-- hero-бургер: фото с вырезом; двигается скриптом по скроллу -->
+<div id="hb" aria-hidden="true">
+  <div class="hb-glow"></div>
+  <div class="hb-tilt" id="hbTilt">
+    <img class="hb-img" id="hbImg" src="img/hero-burger.png" alt="" width="1200" height="855" decoding="async">
+    <div class="hb-fallback" id="hbFallback" hidden></div>
+    <div class="hb-shadow"></div>
+    <div class="hb-glare" id="hbGlare"></div>
+    <div class="hb-badges" id="hbBadges"></div>
+  </div>
+</div>
 <div class="cursor-glow" id="cglow" aria-hidden="true"></div>
 <header class="hdr" id="hdr">
   <div class="wrap hdr-in">
@@ -272,7 +287,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
           <div><b>0</b><span>компромиссов</span></div>
         </div>
       </div>
-      <button class="assemble" id="assembleBtn" type="button" aria-pressed="false">🖐 Разобрать</button>
+      <div class="hero-slot" id="heroSlot" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -739,681 +754,129 @@ form.addEventListener('submit', async (e) => {
 });
 </script>
 
-<!-- 3D scene: Three.js (PBR, процедурная модель без внешних .glb) -->
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
-</script>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+<script>
+/* ---------- hero-бургер (фото с вырезом): полёт по секциям через ScrollTrigger, 3D-наклон за курсором, бейджи добавок ---------- */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const hb = $('hb'), tilt = $('hbTilt'), glare = $('hbGlare'), img = $('hbImg'), fallback = $('hbFallback');
+  const badgesEl = $('hbBadges'), heroSlot = $('heroSlot'), bSlot = $('bSlot'), glowEl = $('cglow');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RATIO = 855 / 1200;
+  /* позиции бейджей в % от рамки бургера: [left, top] */
+  const BADGE_POS = { bacon: [-4, 18], jalapeno: [102, 12], tomato: [-6, 70], truffle: [104, 64] };
+  let W = 460, H = 460 * RATIO;
 
-const stage = document.getElementById('stage');
-const glowEl = document.getElementById('cglow');
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-const mobileLike = innerWidth < 860;
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobileLike ? 1.5 : 2));
-renderer.setClearColor(0x000000, 0);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-/* ACES: мягкая плёнка вместо белых пересветов на булочке и сыре */
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
-renderer.setSize(innerWidth, innerHeight);
-stage.appendChild(renderer.domElement);
+  img.addEventListener('error', () => { img.hidden = true; fallback.hidden = false; });
 
-const scene = new THREE.Scene();
-/* студийное окружение: PMREM + RoomEnvironment дают настоящие блики */
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
-camera.position.set(0, 0, 10.5);
-camera.lookAt(0, 0, 0);
-
-/* свет: студийный key + тёплый гриль (следует за курсором) + контровой #FF6B00 / #FFB800 */
-scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-const key = new THREE.DirectionalLight(0xfff4e6, 1.1);
-key.position.set(4, 6, 6);
-key.castShadow = true;
-key.shadow.mapSize.set(1024, 1024);
-key.shadow.radius = 6;
-scene.add(key);
-const rim = new THREE.DirectionalLight(0xffb27a, 1.1);
-rim.position.set(-5, 3, -4);
-scene.add(rim);
-const rimOrange = new THREE.DirectionalLight(0xff6b00, 1.8);
-rimOrange.position.set(-6, 2.5, -5);
-scene.add(rimOrange);
-const rimGold = new THREE.DirectionalLight(0xffb800, 1.4);
-rimGold.position.set(6, 1.5, -4);
-scene.add(rimGold);
-const grill = new THREE.PointLight(0xff5500, 3, 12, 1.6);
-grill.position.set(0, -3, 2);
-scene.add(grill);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(2.6, 48), new THREE.ShadowMaterial({ opacity: 0.35 }));
-floor.rotation.x = -Math.PI / 2;
-floor.position.y = -2.6;
-floor.receiveShadow = true;
-scene.add(floor);
-
-/* ---------- процедурные текстуры (без внешних файлов) ---------- */
-function noiseTexture(repeat) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  const img = g.createImageData(128, 128);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const v = 120 + Math.random() * 120;
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-    img.data[i + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(repeat, repeat);
-  return t;
-}
-function paintTexture(draw) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  draw(c.getContext('2d'), c.width);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-const bumpTex = noiseTexture(2);
-const bunBumpTex = noiseTexture(3);
-/* румяная бриошь: #C87528 + золотисто-карамельные пятна прожарки */
-const bunMap = paintTexture((g, s) => {
-  const grad = g.createLinearGradient(0, 0, 0, s);
-  grad.addColorStop(0, '#A85A1C');
-  grad.addColorStop(0.55, '#C87528');
-  grad.addColorStop(1, '#E7A65E');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, s, s);
-  for (let i = 0; i < 300; i++) {
-    g.fillStyle = `rgba(110,45,10,${Math.random() * 0.12})`;
-    g.beginPath();
-    g.arc(Math.random() * s, Math.random() * s, Math.random() * 7 + 1, 0, Math.PI * 2);
-    g.fill();
-  }
-});
-/* котлета Black Angus: рваный рельеф корочки прожарки к краям */
-const pattyMap = paintTexture((g, s) => {
-  const grad = g.createRadialGradient(s / 2, s / 2, s * 0.1, s / 2, s / 2, s * 0.6);
-  grad.addColorStop(0, '#5E2E15');
-  grad.addColorStop(0.7, '#2E150A');
-  grad.addColorStop(1, '#0F0603');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, s, s);
-  for (let i = 0; i < 400; i++) {
-    g.fillStyle = `rgba(0,0,0,${Math.random() * 0.25})`;
-    g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
-  }
-});
-/* томат (срез): мякоть с камерами, семечками и прожилками */
-const tomatoCutMap = paintTexture((g, s) => {
-  const grad = g.createRadialGradient(s / 2, s / 2, s * 0.05, s / 2, s / 2, s * 0.5);
-  grad.addColorStop(0, '#FF8A70');
-  grad.addColorStop(0.6, '#E83A2A');
-  grad.addColorStop(1, '#B3170F');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, s, s);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + 0.3;
-    const cx = s / 2 + Math.cos(a) * s * 0.22, cy = s / 2 + Math.sin(a) * s * 0.22;
-    g.fillStyle = 'rgba(255,230,190,0.55)';
-    g.beginPath(); g.ellipse(cx, cy, s * 0.12, s * 0.1, a, 0, Math.PI * 2); g.fill();
-    for (let j = 0; j < 14; j++) {
-      g.fillStyle = '#FFE9A8';
-      g.beginPath();
-      g.ellipse(cx + (Math.random() - 0.5) * s * 0.12, cy + (Math.random() - 0.5) * s * 0.1, 3, 5, Math.random() * 3, 0, Math.PI * 2);
-      g.fill();
-    }
-  }
-  g.strokeStyle = 'rgba(255,220,200,0.25)';
-  g.lineWidth = 1.5;
-  for (let i = 0; i < 24; i++) {
-    const a = Math.random() * Math.PI * 2;
-    g.beginPath();
-    g.moveTo(s / 2, s / 2);
-    g.quadraticCurveTo(s / 2 + Math.cos(a + 0.4) * s * 0.25, s / 2 + Math.sin(a + 0.4) * s * 0.25, s / 2 + Math.cos(a) * s * 0.5, s / 2 + Math.sin(a) * s * 0.5);
-    g.stroke();
-  }
-});
-/* айсберг: ярко-зелёный с светлыми и тёмными прожилками */
-const lettuceMap = paintTexture((g, s) => {
-  g.fillStyle = '#6FCB3E';
-  g.fillRect(0, 0, s, s);
-  for (let i = 0; i < 90; i++) {
-    g.strokeStyle = Math.random() < 0.5 ? 'rgba(210,255,170,0.45)' : 'rgba(40,110,20,0.35)';
-    g.lineWidth = 0.8 + Math.random() * 1.6;
-    const x = Math.random() * s, y = Math.random() * s;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo(x + (Math.random() - 0.5) * 60, y + (Math.random() - 0.5) * 60, x + (Math.random() - 0.5) * 90, y + (Math.random() - 0.5) * 90);
-    g.stroke();
-  }
-});
-
-/* ---------- материалы (PBR: roughness / clearcoat / iridescence / sheen) ---------- */
-const MAT = {
-  brioche: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: bunMap, bumpMap: bunBumpTex, bumpScale: 0.4, roughness: 0.28, clearcoat: 0.35, clearcoatRoughness: 0.2 }),
-  toasted: new THREE.MeshStandardMaterial({ color: 0xe9b06a, roughness: 0.4, bumpMap: bunBumpTex, bumpScale: 0.5 }),
-  seed: new THREE.MeshStandardMaterial({ color: 0xf6eed8, roughness: 0.5 }),
-  onion: new THREE.MeshPhysicalMaterial({ color: 0xa8325f, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.15, iridescence: 0.6, iridescenceIOR: 1.3, iridescenceThicknessRange: [200, 500] }),
-  tomatoSide: new THREE.MeshPhysicalMaterial({ color: 0xd82e20, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.15, sheen: 0.4, sheenColor: new THREE.Color(0xff8a70) }),
-  tomatoCut: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tomatoCutMap, roughness: 0.3, clearcoat: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0xffb09a) }),
-  lettuce: new THREE.MeshStandardMaterial({ color: 0xffffff, map: lettuceMap, roughness: 0.55, side: THREE.DoubleSide }),
-  cheddar: new THREE.MeshPhysicalMaterial({ color: 0xffb800, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.1, side: THREE.DoubleSide }),
-  dorblu: new THREE.MeshStandardMaterial({ color: 0xf2e8c0, roughness: 0.4, side: THREE.DoubleSide }),
-  patty: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: pattyMap, roughness: 0.75, bumpMap: bumpTex, bumpScale: 0.08, clearcoat: 0.18, clearcoatRoughness: 0.35 }),
-  bacon: new THREE.MeshStandardMaterial({ color: 0xc8503a, roughness: 0.5, bumpMap: bumpTex, bumpScale: 0.3 }),
-  jalapeno: new THREE.MeshPhysicalMaterial({ color: 0x4f9a2a, roughness: 0.3, clearcoat: 0.5 }),
-  sauce: {
-    smash: new THREE.MeshStandardMaterial({ color: 0xffc46b, roughness: 0.3 }),
-    bbq: new THREE.MeshStandardMaterial({ color: 0x6b1e0e, roughness: 0.4 }),
-    garlic: new THREE.MeshStandardMaterial({ color: 0xf3ebd2, roughness: 0.4 })
-  }
-};
-/* studio-окружение: одинаковая сила отражений для всех материалов (без пересвета) */
-[...Object.values(MAT)].flatMap((m) => (m.isMaterial ? [m] : Object.values(m))).forEach((m) => { m.envMapIntensity = 0.35; });
-
-/* ---------- геометрия ---------- */
-const domeGeo = new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2);
-/* каплевидное кунжутное зёрнышко: профиль-вращение, острый конец наружу */
-const seedPts = [];
-for (let i = 0; i <= 10; i++) {
-  const t = i / 10;
-  seedPts.push(new THREE.Vector2(Math.max(0.0001, 0.036 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), 0.9)), -0.07 + 0.14 * t));
-}
-const seedGeo = new THREE.LatheGeometry(seedPts, 8);
-const pattyGeo = new THREE.CylinderGeometry(1.02, 1.02, 0.2, 40, 3, false);
-{
-  /* рваный рельеф прожарки: неравномерные «кратеры» по радиусу и углу */
-  const p = pattyGeo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const k = 1 + 0.03 * Math.sin(x * 9 + y * 13) * Math.cos(z * 11);
-    p.setXYZ(i, x * k, y, z * k);
-  }
-  pattyGeo.computeVertexNormals();
-}
-/* расплавленный чеддер: края сползают, уголки свисают язычками */
-const cheeseGeo = new THREE.RingGeometry(0.001, 1.12, 72, 10);
-{
-  const p = cheeseGeo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i);
-    const r = Math.min(1, Math.hypot(x, y) / 1.12);
-    const th = Math.atan2(y, x);
-    const droop = 0.1 * Math.pow(r, 4) + 0.08 * Math.pow(r, 6) * Math.pow(Math.max(0, Math.cos(th * 4)), 3);
-    const ripple = 0.012 * Math.sin(x * 7 + y * 5) * r;
-    p.setZ(i, -droop + ripple);
-  }
-  cheeseGeo.rotateX(-Math.PI / 2);
-  cheeseGeo.computeVertexNormals();
-}
-/* айсберг: волнистый край и кудри */
-const lettuceGeo = new THREE.RingGeometry(0.001, 1.28, 64, 18);
-{
-  const p = lettuceGeo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i);
-    const r = Math.hypot(x, y) / 1.28;
-    const th = Math.atan2(y, x);
-    const frill = 1 + 0.06 * Math.sin(th * 9) * r;
-    const curl = 0.09 * Math.sin(r * 11 + th * 3) * r + 0.05 * Math.cos(th * 5) * r * r;
-    p.setXYZ(i, x * frill, y * frill, curl);
-  }
-  lettuceGeo.rotateX(-Math.PI / 2);
-  lettuceGeo.computeVertexNormals();
-}
-const tomatoGeo = new THREE.CylinderGeometry(0.97, 0.97, 0.08, 40);
-const sauceGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.04, 40);
-const baconGeo = new THREE.CapsuleGeometry(0.07, 0.6, 4, 10);
-baconGeo.rotateZ(Math.PI / 2);
-const jalGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.04, 12);
-
-function mesh(geo, mat) { return new THREE.Mesh(geo, mat); }
-
-function makeTopBun() {
-  const g = new THREE.Group();
-  const dome = mesh(domeGeo, MAT.brioche);
-  dome.scale.set(1.25, 0.8, 1.25);
-  g.add(dome);
-  /* кунжут: зёрнышки лежат по нормали к поверхности купола, слегка утоплены */
-  const up = new THREE.Vector3(0, 1, 0);
-  for (let i = 0; i < 34; i++) {
-    const phi = 0.3 + Math.random() * 0.9;
-    const th = Math.random() * Math.PI * 2;
-    const x = 1.25 * Math.sin(phi) * Math.cos(th);
-    const y = 0.8 * Math.cos(phi);
-    const z = 1.25 * Math.sin(phi) * Math.sin(th);
-    const n = new THREE.Vector3(x / 1.5625, y / 0.64, z / 1.5625).normalize();
-    const s = mesh(seedGeo, MAT.seed);
-    s.position.set(x * 0.97, y * 0.97, z * 0.97);
-    s.quaternion.setFromUnitVectors(up, n);
-    s.rotateY(Math.random() * Math.PI * 2);
-    g.add(s);
-  }
-  return g;
-}
-function makeBottomBun() {
-  const pts = [
-    new THREE.Vector2(0, 0), new THREE.Vector2(1.2, 0), new THREE.Vector2(1.27, 0.05),
-    new THREE.Vector2(1.25, 0.16), new THREE.Vector2(1.1, 0.22), new THREE.Vector2(0, 0.22)
-  ];
-  return mesh(new THREE.LatheGeometry(pts, 48), MAT.toasted);
-}
-function makeRings() {
-  const g = new THREE.Group();
-  [[0.92, 0.06], [0.8, 0.13], [0.66, 0.2]].forEach(([r, y]) => {
-    const t = mesh(new THREE.TorusGeometry(r, 0.055, 10, 44), MAT.onion);
-    t.rotation.x = Math.PI / 2;
-    t.position.y = y;
-    g.add(t);
-  });
-  return g;
-}
-function makeTomatoes() {
-  const g = new THREE.Group();
-  /* группы геометрии: 0 — бок, 1 и 2 — срезы сверху и снизу */
-  [0.04, 0.13].forEach((yy) => { const t = mesh(tomatoGeo, [MAT.tomatoSide, MAT.tomatoCut, MAT.tomatoCut]); t.position.y = yy; g.add(t); });
-  return g;
-}
-function makeBacon() {
-  const g = new THREE.Group();
-  const spots = [[-0.32, -0.3, 0.5], [0.28, -0.16, -0.9], [-0.18, 0.34, 1.2], [0.36, 0.3, -0.4]];
-  spots.forEach(([x, z, ry]) => {
-    const s = mesh(baconGeo, MAT.bacon);
-    s.scale.set(1, 0.5, 1);
-    s.position.set(x, 0.035, z);
-    s.rotation.y = ry;
-    g.add(s);
-  });
-  return g;
-}
-function makeJalapeno() {
-  const g = new THREE.Group();
-  for (let i = 0; i < 12; i++) {
-    const a = i * 2.399; // золотой угол — ровное распределение колечек
-    const r = 0.3 + 0.6 * Math.sqrt((i + 0.5) / 12);
-    const s = mesh(jalGeo, MAT.jalapeno);
-    s.position.set(Math.cos(a) * r, 0.02, Math.sin(a) * r);
-    s.rotation.set(0.15 * Math.sin(i), a, 0);
-    g.add(s);
-  }
-  return g;
-}
-
-/* ---- слои собираются один раз; конструктор лишь включает/выключает их ---- */
-const burger = new THREE.Group();
-scene.add(burger);
-const LAYERS = [];
-
-/* подписи слоёв для всплывающих подсказок */
-const LAYER_NAMES = {
-  bottom: 'Булочка-подложка', sauce: 'Соус SMASH', patty0: 'Котлета 100 г', patty1: 'Котлета 100 г', patty2: 'Котлета 100 г',
-  cheese0: 'Чеддер', cheese1: 'Чеддер', bacon: 'Хрустящий бекон', lettuce: 'Салат айсберг', tomato: 'Томат',
-  jalapeno: 'Халапеньо', rings: 'Маринованный лук', top: 'Бриошь с кунжутом',
-  'glb-bottom': 'Булочка-подложка', 'glb-mid': 'Булочка', 'glb-top': 'Бриошь с кунжутом', 'glb-cheese': 'Чеддер',
-  'glb-patty': 'Котлета 100 г', 'glb-salad': 'Салат айсберг', 'glb-tomato': 'Томат'
-};
-const layerTip = document.createElement('div');
-layerTip.className = 'layer-tip';
-layerTip.setAttribute('role', 'tooltip');
-document.body.appendChild(layerTip);
-function addLayer(key, h, children) {
-  const g = new THREE.Group();
-  children.forEach((c) => g.add(c));
-  g.scale.setScalar(0.0001);
-  g.userData = { key, h, on: false, lift: 0, vy: 0, dragY: 0, hoverT: 0 }; // lift — подъём (пружина), dragY — цель от перетаскивания
-  burger.add(g);
-  LAYERS.push(g);
-  return g;
-}
-
-const sauceMesh = mesh(sauceGeo, MAT.sauce.smash);
-sauceMesh.position.y = 0.02;
-const pattyMeshes = [0, 1, 2].map(() => { const m = mesh(pattyGeo, MAT.patty); m.position.y = 0.1; return m; });
-const cheeseMeshes = [0, 1].map(() => { const m = mesh(cheeseGeo, MAT.cheddar); m.position.y = 0.02; return m; });
-
-addLayer('bottom', 0.22, [makeBottomBun()]);
-addLayer('sauce', 0.04, [sauceMesh]);
-pattyMeshes.forEach((m, i) => addLayer('patty' + i, 0.22, [m]));
-cheeseMeshes.forEach((m, i) => addLayer('cheese' + i, 0.06, [m]));
-addLayer('bacon', 0.08, [makeBacon()]);
-addLayer('lettuce', 0.1, [mesh(lettuceGeo, MAT.lettuce)]);
-addLayer('tomato', 0.17, [makeTomatoes()]);
-addLayer('jalapeno', 0.06, [makeJalapeno()]);
-addLayer('rings', 0.24, [makeRings()]);
-addLayer('top', 0.8, [makeTopBun()]);
-burger.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-
-/* базовые процедурные слои: при готовой GLB-модели скрываются (булочки и котлеты берём из файла) */
-const BASE_PROC = ['bottom', 'patty0', 'patty1', 'cheese0', 'lettuce', 'rings', 'top'];
-let glbReady = false;
-let lastBuild = null;
-
-/* конструктор → слои на бургере в реальном времени */
-function setBuild(b) {
-  lastBuild = b;
-  const ex = new Set(b.extras || []);
-  sauceMesh.material = MAT.sauce[b.sauce] || MAT.sauce.smash;
-  cheeseMeshes.forEach((m) => { m.material = b.cheese === 'dorblu' ? MAT.dorblu : MAT.cheddar; });
-  const on = {
-    patty0: b.patties >= 1, patty1: b.patties >= 2, patty2: b.patties >= 3,
-    cheese1: b.cheese === 'double',
-    bacon: ex.has('bacon'), tomato: ex.has('tomato'), jalapeno: ex.has('jalapeno')
+  const narrow = () => innerWidth <= 860;
+  const topOf = (el) => el.getBoundingClientRect().top + scrollY;
+  const centerOf = (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2 + scrollX, y: r.top + r.height / 2 + scrollY, w: r.width, h: r.height };
   };
-  for (const L of LAYERS) {
-    const k = L.userData.key;
-    if (glbReady && BASE_PROC.includes(k)) { L.userData.on = false; continue; }
-    L.userData.on = k in on ? on[k] : true;
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* опорные точки: at — позиция скролла, p — куда и каким масштабом сесть бургеру (координаты документа) */
+  function keyframes() {
+    const vh = innerHeight, vw = innerWidth;
+    const wl = Math.max(16, (vw - 1200) / 2 + 16);     // левый край контента
+    const slot = centerOf(bSlot);                      // слот конструктора живёт в sticky-колонке — читаем живые координаты
+    const sB = Math.min((slot.w || W) / W, (slot.h || H) / H) * 0.95;
+    const atSlot = { x: slot.x, y: slot.y, s: sB, op: 1 };
+    if (narrow()) {
+      /* на телефоне hero без бургера: он появляется уже у конструктора */
+      return [
+        { at: 0, p: { ...atSlot, op: 0 } },
+        { at: topOf(bSlot) - vh * 0.25, p: atSlot }
+      ];
+    }
+    const hero = centerOf(heroSlot);
+    const meat = topOf($('meat')), explode = topOf($('explode')), builder = topOf($('builder')), menu = topOf($('menu'));
+    return [
+      { at: 0, p: { x: hero.x, y: hero.y, s: 1, op: 1 } },                                   // hero: справа
+      { at: meat - vh * 0.3, p: { x: wl + W * 1.05 / 2, y: meat + vh * 0.2, s: 1.05, op: 1 } }, // «О мясе»: перелетает влево
+      { at: explode - vh * 0.2, p: { x: vw - wl - W * 0.62 / 2, y: explode + vh * 0.22, s: 0.62, op: 1 } }, // «Взрыв»: уменьшается вправо
+      { at: builder - vh * 0.25, p: atSlot },                                                  // конструктор: садится в слот
+      { at: menu - vh * 0.6, p: atSlot },                                                      // держится до меню
+      { at: menu + vh * 0.1, p: { x: vw + W, y: slot.y, s: sB, op: 0 } }                       // меню/доставка: уходит за край и гаснет
+    ];
   }
-}
-setBuild({ patties: 2, cheese: 'cheddar', sauce: 'smash', extras: [] });
-window.addEventListener('smash:build', (e) => setBuild(e.detail));
-
-/* ---------- базовая модель burger-double.glb: булочки + котлеты ---------- */
-/* каждый меш файла — отдельный слой (для разбора и подъёма), отцентрирован по Box3, масштаб — до 3.2 юнита */
-let hideCanvas = false;
-new GLTFLoader().load('./burger-double.glb', (gltf) => {
-  const root = gltf.scene;
-  root.updateMatrixWorld(true);
-  const full = new THREE.Box3().setFromObject(root);
-  const sz = full.getSize(new THREE.Vector3());
-  const factor = 3.2 / Math.max(sz.x, sz.y, sz.z, 1e-6);
-  const meshes = [];
-  root.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  /* перекраска слоёв: тип слоя по имени меша, неизвестные — по высоте y (крайние = булочки, остальные = котлеты) */
-  const PAL = { bun: 0xC87528, patty: 0x4E2714, cheese: 0xFFB000, salad: 0x2E8B57, tomato: 0xD9381E };
-  const kindOf = (name) => /bun/i.test(name) ? 'bun' : /patty/i.test(name) ? 'patty' : /cheese/i.test(name) ? 'cheese' : /salad|lettuce/i.test(name) ? 'salad' : /tomato/i.test(name) ? 'tomato' : null;
-  const ys = meshes.map((m) => new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()).y);
-  const yMin = Math.min(...ys), yMax = Math.max(...ys);
-  meshes.forEach((m, i) => {
-    const kind = kindOf(m.name) || ((ys[i] === yMin || ys[i] === yMax) ? 'bun' : 'patty');
-    m.material = new THREE.MeshStandardMaterial({ color: PAL[kind], roughness: 0.45, metalness: 0.05, envMapIntensity: 0.35, vertexColors: false });
-  });
-  const GLB_KEYS = { 'bun-bottom': 'glb-bottom', 'bun-middle': 'glb-mid', 'bun-top': 'glb-top', cheese: 'glb-cheese', patty: 'glb-patty', salad: 'glb-salad', tomato: 'glb-tomato' };
-  const glbLayers = meshes.map((m) => {
-    const b = new THREE.Box3().setFromObject(m);
-    const c = b.getCenter(new THREE.Vector3());
-    const holder = new THREE.Group();
-    holder.add(m);
-    holder.scale.setScalar(factor);
-    holder.position.set(-c.x * factor, -b.min.y * factor, -c.z * factor);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    const L = addLayer(GLB_KEYS[m.name] || 'glb-part', (b.max.y - b.min.y) * factor, [holder]);
-    L.userData.glb = true;
-    L.userData.y0 = b.min.y * factor;
-    return L;
-  });
-  /* порядок стопки снизу вверх: нижняя булочка, соус, середина GLB, добавки, верхняя булочка */
-  const mids = glbLayers.slice().sort((a, b) => a.userData.y0 - b.userData.y0);
-  const topBun = mids.pop();
-  const bottomBun = mids.shift();
-  const find = (k) => LAYERS.find((L) => L.userData.key === k);
-  const sauceL = find('sauce');
-  const extras = ['patty2', 'cheese1', 'bacon', 'jalapeno', 'tomato'].map(find);
-  const ordered = [bottomBun, sauceL, ...mids, ...extras, topBun];
-  const rest = LAYERS.filter((L) => !ordered.includes(L));
-  LAYERS.splice(0, LAYERS.length, ...ordered, ...rest);
-  glbReady = true;
-  if (lastBuild) setBuild(lastBuild);
-}, undefined, (err) => console.warn('burger-double.glb не загружен, остаётся процедурный бургер', err));
-
-/* canvas прячем, когда пользователь докручивает до меню и формы доставки */
-ScrollTrigger.create({
-  trigger: '#menu', start: 'top 60%', end: 'max',
-  onToggle: (s) => { hideCanvas = s.isActive; }
-});
-
-/* ---------- состояние сцены ---------- */
-const state = { explode: 0, manual: false };   // explode — раздвижка слоёв по скроллу
-const lay = { spread: 0 };                      // spread — пружинная раздвижка по кнопке (отдельный объект, без конфликта с scrub)
-
-/* T — целевые значения сцены. Scroll-переходы (scrub 1.2) плавно меняют их между секциями:
-   x / y — позиция на десктопе, my — по вертикали на мобайле, s — масштаб, z — наклон,
-   flip — поворот по Y (π = профиль), fade — прозрачность, lock — 0..1, прилипание к слоту конструктора */
-const T = {};
-const HERO = { x: 2.1, y: -0.55, my: 1.3, s: 2.7, z: -0.15, flip: 0, fade: 0, lock: 0 };
-Object.assign(T, HERO);
-const STEPS = [
-  ['#meat',    { x: -1.6, y: -0.3, my: 1.5, s: 1.22, z: 0.05,  flip: Math.PI,     fade: 0, lock: 0 }],
-  ['#explode', { x: 0,    y: 0,    my: 1.2, s: 1,    z: 0,     flip: Math.PI * 2, fade: 0, lock: 0 }],
-  ['#builder', { x: 1.6,  y: -0.2, my: 1.0, s: 0.9,  z: 0,     flip: Math.PI * 2, fade: 0, lock: 1 }],
-  ['#menu',    { x: 1.6,  y: 3.6,  my: 3.6, s: 0.8,  z: 0,     flip: Math.PI * 2, fade: 1, lock: 0 }]
-];
-let prevVals = { ...HERO };
-STEPS.forEach(([sel, to]) => {
-  gsap.fromTo(T, { ...prevVals }, {
-    ...to, ease: 'none', immediateRender: false,
-    scrollTrigger: { trigger: sel, start: 'top 80%', end: 'top 20%', scrub: 1.2 }
-  });
-  prevVals = { ...prevVals, ...to };
-});
-/* взрыв: раскладываем слои на секции «Взрыв-схема», собираем обратно перед конструктором */
-gsap.fromTo(state, { explode: 0 }, {
-  explode: 1, ease: 'none', immediateRender: false,
-  scrollTrigger: { trigger: '#explode', start: 'top 30%', end: 'bottom 70%', scrub: 1.2 }
-});
-gsap.fromTo(state, { explode: 1 }, {
-  explode: 0, ease: 'none', immediateRender: false,
-  scrollTrigger: { trigger: '#builder', start: 'top 80%', end: 'top 30%', scrub: 1.2 }
-});
-
-/* ---------- курсор: lerp-поворот и свечение ---------- */
-const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
-const glow = { x: innerWidth / 2, y: innerHeight / 2, tx: innerWidth / 2, ty: innerHeight / 2 };
-addEventListener('pointermove', (e) => {
-  mouse.tx = e.clientX / innerWidth - 0.5;
-  mouse.ty = e.clientY / innerHeight - 0.5;
-  glow.tx = e.clientX;
-  glow.ty = e.clientY;
-}, { passive: true });
-
-/* ---- интерактив: вращение 360° с инерцией, разбор слоёв руками, пружинная сборка ---- */
-const spin = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, back: false };
-const drag = { active: false, id: -1, x: 0, y: 0, layer: null, ang: 0 };
-let hoverLayer = null; // слой под курсором (подсветка + grab) — только в режиме разбора
-const raycaster = new THREE.Raycaster();
-const ndc = new THREE.Vector2();
-const screenPt = new THREE.Vector3();
-const UI_SEL = 'button,a,input,select,textarea,label,.card,.dish,.receipt,.o-form,.chip,.hdr,.nav,.assemble';
-const isUI = (el) => !!(el && el.closest && el.closest(UI_SEL));
-/* какой слой бургера под указателем (или null) — через Raycaster; когда бургер погас (меню) — не ловим */
-function hitLayer(cx, cy) {
-  if (T.fade > 0.5) return null;
-  ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
-  raycaster.setFromCamera(ndc, camera);
-  const hits = raycaster.intersectObjects(burger.children, true);
-  for (const h of hits) {
-    let o = h.object;
-    while (o && o.parent !== burger) o = o.parent;
-    if (o && o.visible && o.userData.on) return o;
-  }
-  return null;
-}
-function burgerCenterPx() {
-  screenPt.setFromMatrixPosition(burger.matrixWorld).project(camera);
-  return { x: (screenPt.x + 1) / 2 * innerWidth, y: (1 - screenPt.y) / 2 * innerHeight };
-}
-/* слот конструктора → мировые координаты в плоскости бургера (z = 0) */
-function slotAnchor() {
-  const slot = document.getElementById('bSlot');
-  const r = slot.getBoundingClientRect();
-  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  const hh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
-  const hw = hh * camera.aspect;
-  return { x: (cx / innerWidth * 2 - 1) * hw, y: (1 - cy / innerHeight * 2) * hh };
-}
-addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  if (isUI(e.target)) return;
-  const layer = hitLayer(e.clientX, e.clientY);
-  if (!layer) return;
-  const liftable = state.manual; // в режиме разбора тянется любой слой
-  drag.active = true;
-  drag.id = e.pointerId;
-  drag.x = e.clientX;
-  drag.y = e.clientY;
-  drag.layer = liftable ? layer : null;
-  const c = burgerCenterPx();
-  drag.ang = Math.atan2(e.clientY - c.y, e.clientX - c.x);
-  spin.back = false;
-  spin.vx = spin.vy = spin.vz = 0;
-  document.body.classList.add('grabbing');
-});
-addEventListener('pointermove', (e) => {
-  if (!drag.active || e.pointerId !== drag.id) {
-    if (!drag.active && e.pointerType === 'mouse') {
-      const over = !isUI(e.target) && hitLayer(e.clientX, e.clientY);
-      hoverLayer = over || null;
-      document.body.classList.toggle('grab-on', !!over);
-      if (over) {
-        const name = LAYER_NAMES[over.userData.key];
-        if (name) {
-          layerTip.textContent = name;
-          layerTip.style.transform = `translate3d(${e.clientX + 16}px, ${e.clientY + 18}px, 0)`;
-          layerTip.classList.add('on');
-        }
-      } else {
-        layerTip.classList.remove('on');
+  function sample(K, S) {
+    if (S <= K[0].at) return K[0].p;
+    for (let i = 0; i < K.length - 1; i++) {
+      const a = K[i], b = K[i + 1];
+      if (S <= b.at) {
+        const t = smooth((S - a.at) / ((b.at - a.at) || 1));
+        return { x: lerp(a.p.x, b.p.x, t), y: lerp(a.p.y, b.p.y, t), s: lerp(a.p.s, b.p.s, t), op: lerp(a.p.op, b.p.op, t) };
       }
     }
-    return;
+    return K[K.length - 1].p;
   }
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  drag.x = e.clientX;
-  drag.y = e.clientY;
-  if (drag.layer) {
-    /* тянем слой вверх/вниз: вверх — подъём, пределы ограничены */
-    const d = drag.layer.userData;
-    d.dragY = Math.min(3, Math.max(-0.4, d.dragY - (dy / innerHeight) * 6));
-  } else {
-    /* свободное вращение: горизонталь — Y, вертикаль — X, круговое движение вокруг центра — Z */
-    const c = burgerCenterPx();
-    const a = Math.atan2(e.clientY - c.y, e.clientX - c.x);
-    let da = a - drag.ang;
-    if (da > Math.PI) da -= Math.PI * 2;
-    if (da < -Math.PI) da += Math.PI * 2;
-    drag.ang = a;
-    spin.vy = dx * 0.008;
-    spin.vx = dy * 0.008;
-    spin.vz = da;
-    spin.y += spin.vy;
-    spin.x += spin.vx;
-    spin.z += spin.vz;
+  function render() {
+    const p = sample(keyframes(), scrollY);
+    hb.style.transform = `translate3d(${(p.x - W / 2).toFixed(1)}px, ${(p.y - H / 2).toFixed(1)}px, 0) scale(${p.s.toFixed(4)})`;
+    hb.style.opacity = p.op.toFixed(3);
+    hb.style.visibility = p.op < 0.02 ? 'hidden' : 'visible';
   }
-}, { passive: true });
-const endDrag = (e) => {
-  if (!drag.active || e.pointerId !== drag.id) return;
-  drag.active = false;
-  drag.layer = null;
-  document.body.classList.remove('grabbing');
-};
-addEventListener('pointerup', endDrag);
-addEventListener('pointercancel', endDrag);
-/* на телефоне: если палец начался на бургере — не скроллим страницу, а крутим бургер */
-addEventListener('touchstart', (e) => {
-  if (e.touches.length !== 1 || isUI(e.target)) return;
-  const t = e.touches[0];
-  if (hitLayer(t.clientX, t.clientY)) e.preventDefault();
-}, { passive: false });
-
-const assembleBtn = document.getElementById('assembleBtn');
-assembleBtn.addEventListener('click', () => {
-  state.manual = !state.manual;
-  assembleBtn.setAttribute('aria-pressed', String(state.manual));
-  assembleBtn.textContent = state.manual ? '⟲ Собрать' : '🖐 Разобрать';
-  spin.back = !state.manual; // «Собрать обратно» — вращение плавно возвращается в ноль
-  spin.vx = spin.vy = spin.vz = 0;
-  /* слои разъезжаются в воздухе (spread 0→1) и пружинно садятся обратно (1→0) */
-  gsap.to(lay, { spread: state.manual ? 1 : 0, duration: 0.9, ease: 'back.out(1.2)' });
-});
-
-/* ---------- кадр ---------- */
-const clock = new THREE.Clock();
-function frame() {
-  const t = clock.getElapsedTime();
-  const e = state.explode;
-  const sp = lay.spread;
-  mouse.x += (mouse.tx - mouse.x) * 0.06;
-  mouse.y += (mouse.ty - mouse.y) * 0.06;
-  glow.x += (glow.tx - glow.x) * 0.1;
-  glow.y += (glow.ty - glow.y) * 0.1;
-  if (glowEl) glowEl.style.transform = `translate3d(${glow.x}px, ${glow.y}px, 0)`;
-  /* тёплый PointLight едет за курсором и даёт живые блики на бургере */
-  grill.position.set((glow.x / innerWidth - 0.5) * 7, -3 - (glow.y / innerHeight - 0.5) * 3, 2);
-
-  const w = innerWidth;
-  const desk = w > 860;
-  const sMul = w < 430 ? 0.72 : w < 860 ? 0.9 : 1;
-
-  /* позиция: сцена из T + парение sin(t)*0.14; в конструкторе — прилипание к слоту */
-  let gx = desk ? T.x : 0;
-  let gy = (desk ? T.y : T.my) + Math.sin(t) * 0.14;
-  if (T.lock > 0.001) {
-    const p = slotAnchor();
-    gx += (p.x - gx) * T.lock;
-    gy += (p.y - gy) * T.lock;
+  function layout() {
+    W = narrow() ? Math.min(360, innerWidth * 0.8) : Math.min(460, innerWidth * 0.42);
+    H = W * RATIO;
+    hb.style.width = W + 'px';
   }
-  burger.position.x += (gx - burger.position.x) * 0.1;
-  burger.position.y += (gy - burger.position.y) * 0.1;
 
-  /* поворот: профиль из T.flip + покачивание + мягкий поворот вслед за курсором (lerp через mouse) + вращение пользователя */
-  if (!drag.active) {
-    if (spin.back) {
-      spin.x *= 0.9; spin.y *= 0.9; spin.z *= 0.9;
-    } else {
-      spin.x += spin.vx; spin.y += spin.vy; spin.z += spin.vz;
-      spin.vx *= 0.94; spin.vy *= 0.94; spin.vz *= 0.94;
+  /* курсор: наклон, блик и живое парение; lerp — мягкая инерция */
+  let mx = 0, my = 0, tx = 0, ty = 0;
+  let gx = innerWidth / 2, gy = innerHeight / 2, gtx = gx, gty = gy;
+  addEventListener('pointermove', (e) => {
+    tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5;
+    gtx = e.clientX; gty = e.clientY;
+  }, { passive: true });
+  gsap.ticker.add((time) => {
+    mx += (tx - mx) * 0.08; my += (ty - my) * 0.08;
+    gx += (gtx - gx) * 0.1; gy += (gty - gy) * 0.1;
+    if (glowEl) glowEl.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
+    const bob = reduce ? 0 : Math.sin(time * 1.6) * 10;
+    tilt.style.transform = `perspective(1000px) rotateX(${(-my * 14).toFixed(2)}deg) rotateY(${(mx * 18).toFixed(2)}deg) translate3d(0, ${bob.toFixed(2)}px, 0)`;
+    glare.style.setProperty('--gx', (50 + mx * 80) + '%');
+    glare.style.setProperty('--gy', (40 + my * 80) + '%');
+  });
+
+  /* ScrollTrigger ведёт полёт; при обновлении раскладки пересчитываем размеры */
+  ScrollTrigger.create({ trigger: document.body, start: 'top top', end: 'bottom bottom', onUpdate: render });
+  ScrollTrigger.addEventListener('refresh', () => { layout(); render(); });
+  layout();
+  render();
+
+  /* бейджи добавок: пружинно вылетают у бургера, уходят при снятии галочки; граммовка и цена из конструктора */
+  const live = new Map();
+  function syncBadges(b) {
+    const want = new Set(b.extras || []);
+    for (const [k, el] of live) {
+      if (want.has(k)) continue;
+      gsap.killTweensOf(el);
+      gsap.to(el, { scale: 0, opacity: 0, duration: 0.25, ease: 'back.in(2)', onComplete: () => el.parentElement && el.parentElement.remove() });
+      live.delete(k);
     }
+    (b.extras || []).forEach((k) => {
+      if (live.has(k) || !BADGE_POS[k]) return;
+      const [l, t] = BADGE_POS[k];
+      const pos = document.createElement('div');
+      pos.className = 'hb-pos';
+      pos.style.left = l + '%';
+      pos.style.top = t + '%';
+      pos.innerHTML = `<div class="hb-badge"><b>${WEIGHT.extras[k]} г</b>${NAMES.extras[k]}<span>+${PRICE.extras[k]} ₽</span></div>`;
+      badgesEl.appendChild(pos);
+      const el = pos.firstElementChild;
+      gsap.fromTo(el, { xPercent: -50, yPercent: -50, scale: 0, opacity: 0, y: 50 },
+        { scale: 1, opacity: 1, y: 0, duration: 0.9, ease: 'elastic.out(1, 0.55)' });
+      gsap.to(el, { y: -8, duration: 2 + Math.random(), ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.9 });
+      live.set(k, el);
+    });
   }
-  burger.rotation.set(
-    mouse.y * 0.25 + spin.x,
-    T.flip + mouse.x * 0.5 + Math.sin(t * 0.8) * 0.06 + spin.y,
-    T.z + spin.z
-  );
-  burger.scale.setScalar(sMul * T.s);
-  stage.style.opacity = String((1 - T.fade) * (hideCanvas ? 0 : 1));
-
-  /* слои: масштаб появления + разъезд в воздухе (spread) + подъём от перетаскивания и hover */
-  const total = LAYERS.reduce((sum, L) => sum + (L.userData.on ? L.userData.h : 0), 0);
-  let y = -total / 2 + 0.1;
-  let k = 0;
-  const hov = state.manual ? hoverLayer : null;
-  for (const L of LAYERS) {
-    const d = L.userData;
-    /* пружинная сборка: при «Собрать обратно» цель подъёма = 0 */
-    if (!state.manual) d.dragY = 0;
-    d.hoverT += ((L === hov ? 1 : 0) - d.hoverT) * 0.15;
-    const goal = d.dragY + d.hoverT * 0.12;
-    d.vy = (goal - d.lift) * 0.14 + d.vy * 0.72;
-    d.lift += d.vy;
-    const base = (y + e * 0.2 * k) * (1 + 0.6 * sp); // разъезд расширяет стопку от центра
-    L.position.y += (base + d.lift - L.position.y) * 0.12;
-    L.rotation.y = e * 0.25 * (k % 2 ? 1 : -1) + sp * 0.18 * (k % 2 ? -1 : 1);
-    const sc = L.scale.x + ((d.on ? 1 : 0.0001) - L.scale.x) * 0.16;
-    L.scale.setScalar(sc);
-    L.visible = sc > 0.02;
-    if (d.on) { y += d.h; k++; }
-  }
-  renderer.render(scene, camera);
-  requestAnimationFrame(frame);
-}
-frame();
-
-addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight);
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  ScrollTrigger.refresh();
-});
+  addEventListener('smash:build', (e) => syncBadges(e.detail));
+  syncBadges({ extras: [...document.querySelectorAll('input[name="extra"]:checked')].map((i) => i.value) });
+})();
 </script>
 </body>
 </html>
