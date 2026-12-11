@@ -160,6 +160,10 @@ fieldset.field{border:0;padding:0;min-width:0}
 .modes .chip:hover span{border-color:transparent}
 .modes .chip input:checked + span{background:var(--cheddar);border-color:var(--cheddar)}
 
+/* подсказка слоя при наведении (3D-сцена) */
+.layer-tip{position:fixed;left:0;top:0;z-index:70;pointer-events:none;padding:8px 14px;border-radius:999px;background:rgba(9,9,11,.85);border:1px solid rgba(255,184,0,.35);color:var(--text);font-size:13px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .25s var(--ease)}
+.layer-tip.on{opacity:1}
+
 /* курсорное неоново-янтарное свечение */
 .cursor-glow{position:fixed;left:0;top:0;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,rgba(255,85,0,.55) 0%,rgba(255,184,0,.25) 40%,rgba(255,85,0,0) 70%);filter:blur(80px);opacity:.85;mix-blend-mode:screen;pointer-events:none;z-index:0;will-change:transform}
 @media (hover:none){.cursor-glow{display:none}}
@@ -247,7 +251,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
           <div><b>0</b><span>компромиссов</span></div>
         </div>
       </div>
-      <button class="assemble" id="assembleBtn" type="button" aria-pressed="false">✋ Разобрать руками</button>
+      <button class="assemble" id="assembleBtn" type="button" aria-pressed="false">🖐 Разобрать</button>
     </div>
   </section>
 
@@ -510,12 +514,16 @@ gsap.from('.explode-card', {
 
 /* ---------- 3D stage visibility: hide burger over menu/builder ---------- */
 const stageEl = document.getElementById('stage');
-['#builder', '#menu'].forEach((sel) => {
+/* множитель видимости canvas: frame() умножает на него opacity, поэтому gsap не конфликтует с кадром */
+const stageVis = { k: 1 };
+['#builder', '#menu', '#order'].forEach((sel) => {
   ScrollTrigger.create({
     trigger: sel,
     start: 'top 60%',
     end: 'bottom 40%',
-    onToggle: (self) => gsap.to(stageEl, { opacity: self.isActive ? 0 : 1, duration: 0.5, overwrite: true })
+    onToggle: (self) => gsap.to(stageVis, { k: self.isActive ? 0 : 1, duration: 0.5, overwrite: true, onUpdate: () => {
+      stageEl.style.pointerEvents = stageVis.k < 0.05 ? 'none' : '';
+    } })
   });
 });
 
@@ -713,6 +721,7 @@ form.addEventListener('submit', async (e) => {
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const stage = document.getElementById('stage');
 const glowEl = document.getElementById('cglow');
@@ -732,6 +741,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
 camera.position.set(0, 0.6, 10.5);
+camera.lookAt(0, 0, 0);
 
 /* lights: studio key + warm grill (follows cursor) + контровой свет #FF6B00 / #FFB800 */
 scene.add(new THREE.AmbientLight(0xffffff, 0.3));
@@ -1005,6 +1015,44 @@ root.visible = true; // локальная PBR-модель бургера вс�
 scene.add(root);
 const burger = root;
 const LAYERS = [];
+
+/* внешний ./burger.glb: если файл есть — центрируем Box3, масштабируем и заменяем процедурные слои;
+   если нет или не загрузился — остаётся процедурная модель (фоллбэк) */
+const glbRoot = new THREE.Group();
+glbRoot.visible = false;
+root.add(glbRoot);
+let glbLoaded = false;
+new GLTFLoader().load('./burger.glb', (gltf) => {
+  const model = gltf.scene;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  model.position.sub(center);
+  const wrap = new THREE.Group();
+  wrap.add(model);
+  wrap.scale.setScalar(2.5 / Math.max(size.x, size.y, size.z, 1e-6));
+  wrap.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (o.material) o.material.envMapIntensity = 0.45;
+    }
+  });
+  glbRoot.add(wrap);
+  glbRoot.visible = true;
+  glbLoaded = true;
+}, undefined, () => { /* файла нет — фоллбэк на процедурную модель */ });
+
+/* подписи слоёв для всплывающих подсказок */
+const LAYER_NAMES = {
+  bottom: 'Булочка-подложка', sauce: 'Соус SMASH', patty0: 'Котлета 100 г', patty1: 'Котлета 100 г', patty2: 'Котлета 100 г',
+  cheese0: 'Чеддер', cheese1: 'Чеддер', bacon: 'Хрустящий бекон', lettuce: 'Салат айсберг', tomato: 'Томат',
+  jalapeno: 'Халапеньо', rings: 'Маринованный лук', top: 'Бриошь с кунжутом'
+};
+const layerTip = document.createElement('div');
+layerTip.className = 'layer-tip';
+layerTip.setAttribute('role', 'tooltip');
+document.body.appendChild(layerTip);
 function addLayer(key, h, children) {
   const g = new THREE.Group();
   children.forEach((c) => g.add(c));
@@ -1121,6 +1169,16 @@ addEventListener('pointermove', (e) => {
       const over = !isUI(e.target) && hitLayer(e.clientX, e.clientY);
       hoverLayer = over || null;
       document.body.classList.toggle('grab-on', !!over);
+      if (over) {
+        const name = LAYER_NAMES[over.userData.key];
+        if (name) {
+          layerTip.textContent = name;
+          layerTip.style.transform = `translate3d(${e.clientX + 16}px, ${e.clientY + 18}px, 0)`;
+          layerTip.classList.add('on');
+        }
+      } else {
+        layerTip.classList.remove('on');
+      }
     }
     return;
   }
@@ -1165,7 +1223,7 @@ const assembleBtn = document.getElementById('assembleBtn');
 assembleBtn.addEventListener('click', () => {
   state.manual = !state.manual;
   assembleBtn.setAttribute('aria-pressed', String(state.manual));
-  assembleBtn.textContent = state.manual ? '⟲ Собрать обратно' : '✋ Разобрать руками';
+  assembleBtn.textContent = state.manual ? '⟲ Собрать' : '🖐 Разобрать';
   spin.back = !state.manual; // «Собрать обратно» — вращение плавно возвращается в ноль
   spin.vx = spin.vy = spin.vz = 0;
   /* слои разъезжаются в воздухе (spread 0→1) и пружинно садятся обратно (1→0) */
@@ -1207,7 +1265,7 @@ function frame() {
   }
   burger.rotation.set(tilt.x + spin.x, t * 0.25 + spin.y, tilt.z + spin.z);
   burger.scale.setScalar(s * (1 - 0.45 * a));
-  stage.style.opacity = String(1 - 0.75 * a);
+  stage.style.opacity = String((1 - 0.75 * a) * stageVis.k);
 
   /* слои: масштаб появления + разъезд в воздухе (spread) + подъём от перетаскивания и hover */
   const total = LAYERS.reduce((sum, L) => sum + (L.userData.on ? L.userData.h : 0), 0);
@@ -1228,7 +1286,7 @@ function frame() {
     L.rotation.y = e * 0.25 * (k % 2 ? 1 : -1) + sp * 0.18 * (k % 2 ? -1 : 1);
     const sc = L.scale.x + ((d.on ? 1 : 0.0001) - L.scale.x) * 0.16;
     L.scale.setScalar(sc);
-    L.visible = sc > 0.02;
+    L.visible = !glbLoaded && sc > 0.02;
     if (d.on) { y += d.h; k++; }
   }
   renderer.render(scene, camera);
