@@ -34,12 +34,12 @@ section{position:relative;z-index:5;padding:120px 0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 :focus-visible{outline:2px solid var(--cheddar);outline-offset:3px}
 
-/* 3D stage */
-#stage{position:fixed;inset:0;z-index:1;pointer-events:none;transition:opacity .6s var(--ease)}
+/* 3D stage: фиксированный холст за контентом, бургер живёт в нём */
+#stage{position:fixed;inset:0;z-index:1;pointer-events:none;will-change:opacity}
 #stage canvas{width:100%;height:100%;display:block}
 body.grab-on,body.grab-on *{cursor:grab!important}
 body.grabbing,body.grabbing *{cursor:grabbing!important}
-/* кнопка живёт внутри Hero: правый нижний угол первого экрана, не поверх формы */
+/* кнопка живёт внутри Hero: правый нижний угол первого экрана, не fixed */
 .assemble{position:absolute;right:max(var(--gutter),calc(50% - 584px));bottom:28px;z-index:60;min-height:46px;padding:12px 22px;border-radius:999px;border:0;background:var(--cheddar);color:#09090B;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 12px 30px -10px rgba(255,184,0,.6);transition:transform .4s var(--ease),background .3s}
 .assemble:hover{transform:scale(1.04)}
 .assemble[aria-pressed="true"]{background:var(--fire);color:#fff}
@@ -82,8 +82,20 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .hero-stats b{display:block;font-family:Unbounded,sans-serif;font-weight:900;font-size:clamp(28px,4vw,44px);letter-spacing:-.03em;line-height:1}
 .hero-stats span{font-size:13px;color:var(--muted)}
 
-/* meat / explode */
-.meat-head{max-width:640px;margin-bottom:56px}
+/* О мясе / философия: текст справа, бургер слева */
+.philo{padding:140px 0}
+.philo-copy{max-width:520px;margin-left:auto;position:relative;z-index:5;background:rgba(9,9,11,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:28px;padding:36px 34px}
+.philo-copy h2{font-size:clamp(40px,5.5vw,70px);margin-bottom:22px}
+.philo-copy > p{color:var(--muted);max-width:44ch}
+.philo-list{list-style:none;margin-top:30px;display:grid;gap:14px}
+.philo-list li{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:14px}
+.philo-list b{font-family:Unbounded,sans-serif;font-weight:800;font-size:15px;letter-spacing:-.01em}
+.philo-list span{font-size:14px;color:var(--muted)}
+
+/* взрыв-схема: липкий блок — карточки внизу, бургер в центре экрана раздвигается */
+.explode{padding:0;min-height:200vh}
+.explode .wrap{position:sticky;top:0;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding-top:110px;padding-bottom:40px}
+.meat-head{max-width:640px}
 .meat-head h2{font-size:clamp(40px,6vw,76px);margin-bottom:18px}
 .meat-head p{color:var(--muted);max-width:46ch}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
@@ -111,7 +123,10 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .chip input:checked + span{background:var(--cheddar);color:#09090B;border-color:var(--cheddar);font-weight:600}
 .chip input:focus-visible + span{outline:2px solid var(--fire);outline-offset:3px}
 .select{width:100%;min-height:52px;padding:12px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);appearance:none;-webkit-appearance:none;cursor:pointer}
-.receipt{position:sticky;top:110px;z-index:5;background:rgba(9,9,11,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:28px;padding:34px 30px}
+/* правая колонка: слот под 3D-бургер сверху, чек под ним; липкая целиком */
+.side{position:sticky;top:96px;z-index:5}
+.b-slot{height:min(340px,44vh);margin-bottom:18px;pointer-events:none}
+.receipt{position:relative;background:rgba(9,9,11,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:28px;padding:34px 30px}
 .receipt .big{font-family:Unbounded,sans-serif;font-weight:900;font-size:clamp(64px,8vw,104px);letter-spacing:-.04em;line-height:.9}
 .receipt .big small{font-size:.32em;color:var(--muted);letter-spacing:0;margin-left:6px}
 .receipt .price{font-family:Unbounded,sans-serif;font-weight:800;font-size:34px;letter-spacing:-.03em;margin:22px 0 18px;color:var(--cheddar)}
@@ -154,11 +169,13 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .textarea{min-height:110px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 fieldset.field{border:0;padding:0;min-width:0}
-.modes{display:flex;gap:4px;flex-wrap:nowrap;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2)}
+/* переключатель: чистая капсула без обводки */
+.modes{display:flex;gap:4px;flex-wrap:nowrap;padding:4px;border:0;border-radius:999px;background:var(--surface-2)}
 .modes label{flex:1;display:flex}
-.modes .chip span{flex:1;justify-content:center;min-height:44px;border-color:transparent;background:transparent}
+.modes .chip span{flex:1;justify-content:center;min-height:44px;border:0;background:transparent}
 .modes .chip:hover span{border-color:transparent}
-.modes .chip input:checked + span{background:var(--cheddar);border-color:var(--cheddar)}
+.modes .chip input:checked + span{background:var(--cheddar);border-color:transparent}
+.status{font-size:14px;min-height:22px;margin-top:14px;color:var(--cheddar)}
 
 /* подсказка слоя при наведении (3D-сцена) */
 .layer-tip{position:fixed;left:0;top:0;z-index:70;pointer-events:none;padding:8px 14px;border-radius:999px;background:rgba(9,9,11,.85);border:1px solid rgba(255,184,0,.35);color:var(--text);font-size:13px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .25s var(--ease)}
@@ -167,7 +184,6 @@ fieldset.field{border:0;padding:0;min-width:0}
 /* курсорное неоново-янтарное свечение */
 .cursor-glow{position:fixed;left:0;top:0;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,rgba(255,85,0,.55) 0%,rgba(255,184,0,.25) 40%,rgba(255,85,0,0) 70%);filter:blur(80px);opacity:.85;mix-blend-mode:screen;pointer-events:none;z-index:0;will-change:transform}
 @media (hover:none){.cursor-glow{display:none}}
-.status{font-size:14px;min-height:22px;margin-top:14px;color:var(--cheddar)}
 
 /* footer */
 footer{padding:48px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px;position:relative;z-index:5;background:var(--bg)}
@@ -179,10 +195,13 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
   .card:nth-child(2),.card:nth-child(4){margin-top:0}
   .dishes{grid-template-columns:repeat(2,1fr)}
   .b-grid,.o-grid{grid-template-columns:1fr;gap:40px}
-  .receipt{position:relative;top:0}
+  .side{position:relative;top:0}
 }
 @media (max-width:860px){
   section{padding:88px 0}
+  .philo{padding:88px 0}
+  .explode{padding:88px 0;min-height:0}
+  .explode .wrap{position:static;min-height:0;padding-top:0;padding-bottom:0;gap:32px}
   .nav{position:fixed;inset:0;background:rgba(9,9,11,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);flex-direction:column;justify-content:center;align-items:center;gap:26px;opacity:0;pointer-events:none;transition:opacity .4s var(--ease)}
   .nav a{font-family:Unbounded,sans-serif;font-weight:900;font-size:28px;color:var(--text);letter-spacing:-.03em}
   .nav.open{opacity:1;pointer-events:auto}
@@ -192,7 +211,9 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
   .hero-stats{gap:22px}
   .hero-stats b{font-size:26px}
   .hdr-r .btn.sm{display:none}
+  .philo-copy{margin-left:0;padding:26px 22px;background:rgba(9,9,11,.78)}
   .o-form{padding:22px}
+  .b-slot{height:260px}
 }
 @media (max-width:640px){
   .cards,.dishes{grid-template-columns:1fr}
@@ -234,7 +255,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 </header>
 
 <main>
-  <!-- HERO -->
+  <!-- 1. HERO: бургер справа (x=1.6), заголовок слева -->
   <section class="hero" id="top">
     <div class="wrap">
       <div class="hero-copy">
@@ -255,11 +276,27 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
     </div>
   </section>
 
-  <!-- EXPLODE -->
-  <section class="meat" id="meat">
+  <!-- 2. О МЯСЕ / ФИЛОСОФИЯ: бургер уходит влево и разворачивается в профиль -->
+  <section class="philo" id="meat">
+    <div class="wrap">
+      <div class="philo-copy reveal">
+        <span class="eyebrow">О мясе · Философия</span>
+        <h2>Мясо, которое<br>не прячут под соусом</h2>
+        <p>Black Angus с мраморным жиром и сухой выдержкой. Котлета уходит на раскалённый металл, и сок остаётся внутри — ровно настолько, насколько нужно.</p>
+        <ul class="philo-list">
+          <li><b>Сухая выдержка</b><span>мясо созревает без маринадов, вкус концентрируется</span></li>
+          <li><b>Smash-прожарка</b><span>за 7 минут до хрустящей корочки по краям</span></li>
+          <li><b>Честный состав</b><span>только говядина, соль, перец и чеддер</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ВЗРЫВ-СХЕМА: бургер возвращается в центр и раскладывается по слоям -->
+  <section class="explode" id="explode">
     <div class="wrap">
       <div class="meat-head reveal">
-        <span class="eyebrow">Взрыв-схема</span>
+        <span class="eyebrow">Взрыв-схема ингредиентов</span>
         <h2>Из чего<br>собран SMASH</h2>
         <p>Прокрути — бургер разберётся на слои. У каждого слоя свой вес, калории и характер.</p>
       </div>
@@ -300,7 +337,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
     </div>
   </section>
 
-  <!-- BUILDER -->
+  <!-- 4. КОНСТРУКТОР: бургер в слоте справа, слои меняются в реальном времени -->
   <section class="builder" id="builder">
     <div class="wrap b-grid">
       <div>
@@ -345,17 +382,20 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
         </div>
       </div>
 
-      <aside class="receipt" aria-live="polite">
-        <div class="big"><span id="wOut">0</span><small>г</small></div>
-        <div class="price"><span id="pOut">0</span> ₽</div>
-        <div class="bar"><i id="wBar"></i></div>
-        <ul class="lines" id="lines"></ul>
-        <button class="btn magnetic" id="addBuild" type="button">Добавить в заказ →</button>
+      <aside class="side">
+        <div class="b-slot" id="bSlot" aria-hidden="true"></div>
+        <div class="receipt" aria-live="polite">
+          <div class="big"><span id="wOut">0</span><small>г</small></div>
+          <div class="price"><span id="pOut">0</span> ₽</div>
+          <div class="bar"><i id="wBar"></i></div>
+          <ul class="lines" id="lines"></ul>
+          <button class="btn magnetic" id="addBuild" type="button">Добавить в заказ →</button>
+        </div>
       </aside>
     </div>
   </section>
 
-  <!-- MENU -->
+  <!-- 5. МЕНЮ: бургер уходит вверх и гаснет, карточки не перекрыты -->
   <section class="menu" id="menu">
     <div class="wrap">
       <div class="menu-head reveal">
@@ -373,7 +413,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
     </div>
   </section>
 
-  <!-- ORDER -->
+  <!-- 6. ДОСТАВКА -->
   <section class="order" id="order">
     <div class="wrap o-grid">
       <div class="reveal">
@@ -426,7 +466,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
         </div>
 
         <div class="field">
-          <label for="order">Состав заказа</label>
+          <label for="orderText">Состав заказа</label>
           <textarea class="textarea" id="orderText" name="order" placeholder="Добавь бургер из конструктора или меню"></textarea>
         </div>
 
@@ -447,7 +487,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 <!-- Scripts: GSAP / ScrollTrigger / Lenis (classic, sync) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
 
 <script>
 /* ---------- Lenis + GSAP ---------- */
@@ -509,25 +549,10 @@ gsap.utils.toArray('.reveal').forEach((el) => {
 });
 gsap.from('.explode-card', {
   y: 60, opacity: 0, duration: 1, stagger: 0.12, ease: 'power3.out',
-  scrollTrigger: { trigger: '#meat .cards', start: 'top 85%' }
+  scrollTrigger: { trigger: '#explode .cards', start: 'top 85%' }
 });
 
-/* ---------- 3D stage visibility: hide burger over menu/builder ---------- */
-const stageEl = document.getElementById('stage');
-/* множитель видимости canvas: frame() умножает на него opacity, поэтому gsap не конфликтует с кадром */
-const stageVis = { k: 1 };
-['#builder', '#menu', '#order'].forEach((sel) => {
-  ScrollTrigger.create({
-    trigger: sel,
-    start: 'top 60%',
-    end: 'bottom 40%',
-    onToggle: (self) => gsap.to(stageVis, { k: self.isActive ? 0 : 1, duration: 0.5, overwrite: true, onUpdate: () => {
-      stageEl.style.pointerEvents = stageVis.k < 0.05 ? 'none' : '';
-    } })
-  });
-});
-
-/* ---------- BUILDER ---------- */
+/* ---------- BUILDER (цены и веса) ---------- */
 const PRICE = { base: 290, patty: 150, cheese: { cheddar: 40, dorblu: 70, double: 90 }, extras: { bacon: 60, jalapeno: 30, tomato: 25, truffle: 80 } };
 const WEIGHT = { base: 180, patty: 100, sauce: 15, cheese: { cheddar: 20, dorblu: 25, double: 40 }, extras: { bacon: 25, jalapeno: 10, tomato: 20, truffle: 15 } };
 const NAMES = {
@@ -714,14 +739,13 @@ form.addEventListener('submit', async (e) => {
 });
 </script>
 
-<!-- 3D scene: Three.js + ScrollTrigger scrub -->
+<!-- 3D scene: Three.js (PBR, процедурная модель без внешних .glb) -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const stage = document.getElementById('stage');
 const glowEl = document.getElementById('cglow');
@@ -732,20 +756,23 @@ renderer.setClearColor(0x000000, 0);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+/* ACES: мягкая плёнка вместо белых пересветов на булочке и сыре */
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
 renderer.setSize(innerWidth, innerHeight);
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-/* студийное окружение: настоящие блики на булочке, сыре и томатах */
+/* студийное окружение: PMREM + RoomEnvironment дают настоящие блики */
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
-camera.position.set(0, 0.6, 10.5);
+camera.position.set(0, 0, 10.5);
 camera.lookAt(0, 0, 0);
 
-/* lights: studio key + warm grill (follows cursor) + контровой свет #FF6B00 / #FFB800 */
+/* свет: студийный key + тёплый гриль (следует за курсором) + контровой #FF6B00 / #FFB800 */
 scene.add(new THREE.AmbientLight(0xffffff, 0.3));
-const key = new THREE.DirectionalLight(0xfff4e6, 2.2);
+const key = new THREE.DirectionalLight(0xfff4e6, 1.9);
 key.position.set(4, 6, 6);
 key.castShadow = true;
 key.shadow.mapSize.set(1024, 1024);
@@ -754,10 +781,10 @@ scene.add(key);
 const rim = new THREE.DirectionalLight(0xffb27a, 1.1);
 rim.position.set(-5, 3, -4);
 scene.add(rim);
-const rimOrange = new THREE.DirectionalLight(0xff6b00, 2.0);
+const rimOrange = new THREE.DirectionalLight(0xff6b00, 1.8);
 rimOrange.position.set(-6, 2.5, -5);
 scene.add(rimOrange);
-const rimGold = new THREE.DirectionalLight(0xffb800, 1.6);
+const rimGold = new THREE.DirectionalLight(0xffb800, 1.4);
 rimGold.position.set(6, 1.5, -4);
 scene.add(rimGold);
 const grill = new THREE.PointLight(0xff5500, 3, 12, 1.6);
@@ -769,7 +796,7 @@ floor.position.y = -2.6;
 floor.receiveShadow = true;
 scene.add(floor);
 
-/* procedural textures */
+/* ---------- процедурные текстуры (без внешних файлов) ---------- */
 function noiseTexture(repeat) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -796,9 +823,8 @@ function paintTexture(draw) {
 }
 const bumpTex = noiseTexture(2);
 const bunBumpTex = noiseTexture(3);
-/* румяная булочка: золотисто-карамельный градиент + пятна прожарки */
+/* румяная бриошь: #C87528 + золотисто-карамельные пятна прожарки */
 const bunMap = paintTexture((g, s) => {
-  /* верх (полюс купола) — золотисто-карамельный, низ — светлый поджаренный срез */
   const grad = g.createLinearGradient(0, 0, 0, s);
   grad.addColorStop(0, '#A85A1C');
   grad.addColorStop(0.55, '#C87528');
@@ -812,7 +838,7 @@ const bunMap = paintTexture((g, s) => {
     g.fill();
   }
 });
-/* котлета: тёмная корочка прожарки к краям */
+/* котлета Black Angus: рваный рельеф корочки прожарки к краям */
 const pattyMap = paintTexture((g, s) => {
   const grad = g.createRadialGradient(s / 2, s / 2, s * 0.1, s / 2, s / 2, s * 0.6);
   grad.addColorStop(0, '#5E2E15');
@@ -825,8 +851,7 @@ const pattyMap = paintTexture((g, s) => {
     g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
   }
 });
-
-/* томат (срез): сочная мякоть с камерами, семечками и прожилками */
+/* томат (срез): мякоть с камерами, семечками и прожилками */
 const tomatoCutMap = paintTexture((g, s) => {
   const grad = g.createRadialGradient(s / 2, s / 2, s * 0.05, s / 2, s / 2, s * 0.5);
   grad.addColorStop(0, '#FF8A70');
@@ -856,7 +881,7 @@ const tomatoCutMap = paintTexture((g, s) => {
     g.stroke();
   }
 });
-/* кудрявый салат: ярко-зелёный с светлыми и тёмными прожилками */
+/* айсберг: ярко-зелёный с светлыми и тёмными прожилками */
 const lettuceMap = paintTexture((g, s) => {
   g.fillStyle = '#6FCB3E';
   g.fillRect(0, 0, s, s);
@@ -871,7 +896,7 @@ const lettuceMap = paintTexture((g, s) => {
   }
 });
 
-/* materials (PBR: roughness / metalness / clearcoat / iridescence) */
+/* ---------- материалы (PBR: roughness / clearcoat / iridescence / sheen) ---------- */
 const MAT = {
   brioche: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: bunMap, bumpMap: bunBumpTex, bumpScale: 0.4, roughness: 0.28, clearcoat: 0.35, clearcoatRoughness: 0.2 }),
   toasted: new THREE.MeshStandardMaterial({ color: 0xe9b06a, roughness: 0.4, bumpMap: bunBumpTex, bumpScale: 0.5 }),
@@ -891,12 +916,21 @@ const MAT = {
     garlic: new THREE.MeshStandardMaterial({ color: 0xf3ebd2, roughness: 0.4 })
   }
 };
+/* studio-окружение: одинаковая сила отражений для всех материалов (без пересвета) */
+[...Object.values(MAT)].flatMap((m) => (m.isMaterial ? [m] : Object.values(m))).forEach((m) => { m.envMapIntensity = 0.45; });
 
-/* shared geometries */
+/* ---------- геометрия ---------- */
 const domeGeo = new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2);
-const seedGeo = new THREE.SphereGeometry(0.05, 8, 6);
+/* каплевидное кунжутное зёрнышко: профиль-вращение, острый конец наружу */
+const seedPts = [];
+for (let i = 0; i <= 10; i++) {
+  const t = i / 10;
+  seedPts.push(new THREE.Vector2(Math.max(0.0001, 0.036 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), 0.9)), -0.07 + 0.14 * t));
+}
+const seedGeo = new THREE.LatheGeometry(seedPts, 8);
 const pattyGeo = new THREE.CylinderGeometry(1.02, 1.02, 0.2, 40, 3, false);
 {
+  /* рваный рельеф прожарки: неравномерные «кратеры» по радиусу и углу */
   const p = pattyGeo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -905,7 +939,7 @@ const pattyGeo = new THREE.CylinderGeometry(1.02, 1.02, 0.2, 40, 3, false);
   }
   pattyGeo.computeVertexNormals();
 }
-/* расплавленный чеддер: сетка с радиальными кольцами, края сползают, уголки свисают язычками */
+/* расплавленный чеддер: края сползают, уголки свисают язычками */
 const cheeseGeo = new THREE.RingGeometry(0.001, 1.12, 72, 10);
 {
   const p = cheeseGeo.attributes.position;
@@ -915,12 +949,12 @@ const cheeseGeo = new THREE.RingGeometry(0.001, 1.12, 72, 10);
     const th = Math.atan2(y, x);
     const droop = 0.1 * Math.pow(r, 4) + 0.08 * Math.pow(r, 6) * Math.pow(Math.max(0, Math.cos(th * 4)), 3);
     const ripple = 0.012 * Math.sin(x * 7 + y * 5) * r;
-    p.setZ(i, -droop + ripple); // после поворота по X это станет высотой
+    p.setZ(i, -droop + ripple);
   }
   cheeseGeo.rotateX(-Math.PI / 2);
   cheeseGeo.computeVertexNormals();
 }
-/* салат айсберг: волнистый край и кудри */
+/* айсберг: волнистый край и кудри */
 const lettuceGeo = new THREE.RingGeometry(0.001, 1.28, 64, 18);
 {
   const p = lettuceGeo.attributes.position;
@@ -948,15 +982,19 @@ function makeTopBun() {
   const dome = mesh(domeGeo, MAT.brioche);
   dome.scale.set(1.25, 0.8, 1.25);
   g.add(dome);
-  /* кунжут утоплен в поверхность булочки */
+  /* кунжут: зёрнышки лежат по нормали к поверхности купола, слегка утоплены */
+  const up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < 34; i++) {
     const phi = 0.3 + Math.random() * 0.9;
     const th = Math.random() * Math.PI * 2;
-    const k = 0.955;
+    const x = 1.25 * Math.sin(phi) * Math.cos(th);
+    const y = 0.8 * Math.cos(phi);
+    const z = 1.25 * Math.sin(phi) * Math.sin(th);
+    const n = new THREE.Vector3(x / 1.5625, y / 0.64, z / 1.5625).normalize();
     const s = mesh(seedGeo, MAT.seed);
-    s.position.set(1.25 * k * Math.sin(phi) * Math.cos(th), 0.8 * k * Math.cos(phi), 1.25 * k * Math.sin(phi) * Math.sin(th));
-    s.scale.set(1.6, 0.8, 1);
-    s.rotation.set(Math.random(), Math.random(), Math.random());
+    s.position.set(x * 0.97, y * 0.97, z * 0.97);
+    s.quaternion.setFromUnitVectors(up, n);
+    s.rotateY(Math.random() * Math.PI * 2);
     g.add(s);
   }
   return g;
@@ -1010,38 +1048,9 @@ function makeJalapeno() {
 }
 
 /* ---- слои собираются один раз; конструктор лишь включает/выключает их ---- */
-const root = new THREE.Group();
-root.visible = true; // локальная PBR-модель бургера всегда на экране
-scene.add(root);
-const burger = root;
+const burger = new THREE.Group();
+scene.add(burger);
 const LAYERS = [];
-
-/* внешний ./burger.glb: если файл есть — центрируем Box3, масштабируем и заменяем процедурные слои;
-   если нет или не загрузился — остаётся процедурная модель (фоллбэк) */
-const glbRoot = new THREE.Group();
-glbRoot.visible = false;
-root.add(glbRoot);
-let glbLoaded = false;
-new GLTFLoader().load('./burger.glb', (gltf) => {
-  const model = gltf.scene;
-  const box = new THREE.Box3().setFromObject(model);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  model.position.sub(center);
-  const wrap = new THREE.Group();
-  wrap.add(model);
-  wrap.scale.setScalar(2.5 / Math.max(size.x, size.y, size.z, 1e-6));
-  wrap.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-      if (o.material) o.material.envMapIntensity = 0.45;
-    }
-  });
-  glbRoot.add(wrap);
-  glbRoot.visible = true;
-  glbLoaded = true;
-}, undefined, () => { /* файла нет — фоллбэк на процедурную модель */ });
 
 /* подписи слоёв для всплывающих подсказок */
 const LAYER_NAMES = {
@@ -1057,8 +1066,8 @@ function addLayer(key, h, children) {
   const g = new THREE.Group();
   children.forEach((c) => g.add(c));
   g.scale.setScalar(0.0001);
-  g.userData = { key, h, on: false, lift: 0, vy: 0, dragY: 0, hoverT: 0 }; // lift — текущий подъём слоя (пружина), dragY — цель от перетаскивания
-  root.add(g);
+  g.userData = { key, h, on: false, lift: 0, vy: 0, dragY: 0, hoverT: 0 }; // lift — подъём (пружина), dragY — цель от перетаскивания
+  burger.add(g);
   LAYERS.push(g);
   return g;
 }
@@ -1078,8 +1087,9 @@ addLayer('tomato', 0.17, [makeTomatoes()]);
 addLayer('jalapeno', 0.06, [makeJalapeno()]);
 addLayer('rings', 0.24, [makeRings()]);
 addLayer('top', 0.8, [makeTopBun()]);
-root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+burger.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
+/* конструктор → слои на бургере в реальном времени */
 function setBuild(b) {
   const ex = new Set(b.extras || []);
   sauceMesh.material = MAT.sauce[b.sauce] || MAT.sauce.smash;
@@ -1097,20 +1107,41 @@ function setBuild(b) {
 setBuild({ patties: 2, cheese: 'cheddar', sauce: 'smash', extras: [] });
 window.addEventListener('smash:build', (e) => setBuild(e.detail));
 
-/* scroll state → explode 0..1 */
-const state = { explode: 0, away: 0, manual: false, spread: 0 };
-if (window.gsap && window.ScrollTrigger) {
-  const tl = gsap.timeline({
-    scrollTrigger: { trigger: '#meat', start: 'top 70%', endTrigger: '#order', end: 'top 60%', scrub: 1.2 }
-  });
-  tl.to(state, { explode: 1, ease: 'none', duration: 1 })
-    .to(state, { explode: 1, duration: 1 })
-    .to(state, { explode: 0, ease: 'none', duration: 1 });
-  /* скролл по «Меню» и «Доставке»: бургер уходит вбок, уменьшается и растворяется в фоне */
-  gsap.to(state, { away: 1, ease: 'none', scrollTrigger: { trigger: '#menu', start: 'top 80%', end: 'bottom 60%', scrub: 1 } });
-}
+/* ---------- состояние сцены ---------- */
+const state = { explode: 0, manual: false };   // explode — раздвижка слоёв по скроллу
+const lay = { spread: 0 };                      // spread — пружинная раздвижка по кнопке (отдельный объект, без конфликта с scrub)
 
-/* pointer tilt + idle float + курсорное свечение */
+/* T — целевые значения сцены. Scroll-переходы (scrub 1.2) плавно меняют их между секциями:
+   x / y — позиция на десктопе, my — по вертикали на мобайле, s — масштаб, z — наклон,
+   flip — поворот по Y (π = профиль), fade — прозрачность, lock — 0..1, прилипание к слоту конструктора */
+const T = {};
+const HERO = { x: 1.6, y: -0.55, my: 1.3, s: 1, z: -0.15, flip: 0, fade: 0, lock: 0 };
+Object.assign(T, HERO);
+const STEPS = [
+  ['#meat',    { x: -1.6, y: -0.3, my: 1.5, s: 1.22, z: 0.05,  flip: Math.PI,     fade: 0, lock: 0 }],
+  ['#explode', { x: 0,    y: 0,    my: 1.2, s: 1,    z: 0,     flip: Math.PI * 2, fade: 0, lock: 0 }],
+  ['#builder', { x: 1.6,  y: -0.2, my: 1.0, s: 0.9,  z: 0,     flip: Math.PI * 2, fade: 0, lock: 1 }],
+  ['#menu',    { x: 1.6,  y: 3.6,  my: 3.6, s: 0.8,  z: 0,     flip: Math.PI * 2, fade: 1, lock: 0 }]
+];
+let prevVals = { ...HERO };
+STEPS.forEach(([sel, to]) => {
+  gsap.fromTo(T, { ...prevVals }, {
+    ...to, ease: 'none', immediateRender: false,
+    scrollTrigger: { trigger: sel, start: 'top 80%', end: 'top 20%', scrub: 1.2 }
+  });
+  prevVals = { ...prevVals, ...to };
+});
+/* взрыв: раскладываем слои на секции «Взрыв-схема», собираем обратно перед конструктором */
+gsap.fromTo(state, { explode: 0 }, {
+  explode: 1, ease: 'none', immediateRender: false,
+  scrollTrigger: { trigger: '#explode', start: 'top 30%', end: 'bottom 70%', scrub: 1.2 }
+});
+gsap.fromTo(state, { explode: 1 }, {
+  explode: 0, ease: 'none', immediateRender: false,
+  scrollTrigger: { trigger: '#builder', start: 'top 80%', end: 'top 30%', scrub: 1.2 }
+});
+
+/* ---------- курсор: lerp-поворот и свечение ---------- */
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 const glow = { x: innerWidth / 2, y: innerHeight / 2, tx: innerWidth / 2, ty: innerHeight / 2 };
 addEventListener('pointermove', (e) => {
@@ -1121,7 +1152,6 @@ addEventListener('pointermove', (e) => {
 }, { passive: true });
 
 /* ---- интерактив: вращение 360° с инерцией, разбор слоёв руками, пружинная сборка ---- */
-const tilt = { x: 0, z: 0 };
 const spin = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, back: false };
 const drag = { active: false, id: -1, x: 0, y: 0, layer: null, ang: 0 };
 let hoverLayer = null; // слой под курсором (подсветка + grab) — только в режиме разбора
@@ -1130,21 +1160,31 @@ const ndc = new THREE.Vector2();
 const screenPt = new THREE.Vector3();
 const UI_SEL = 'button,a,input,select,textarea,label,.card,.dish,.receipt,.o-form,.chip,.hdr,.nav,.assemble';
 const isUI = (el) => !!(el && el.closest && el.closest(UI_SEL));
-/* какой слой бургера под указателем (или null) — через Raycaster */
+/* какой слой бургера под указателем (или null) — через Raycaster; когда бургер погас (меню) — не ловим */
 function hitLayer(cx, cy) {
+  if (T.fade > 0.5) return null;
   ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const hits = raycaster.intersectObjects(root.children, true);
+  const hits = raycaster.intersectObjects(burger.children, true);
   for (const h of hits) {
     let o = h.object;
-    while (o && o.parent !== root) o = o.parent;
+    while (o && o.parent !== burger) o = o.parent;
     if (o && o.visible && o.userData.on) return o;
   }
   return null;
 }
 function burgerCenterPx() {
-  screenPt.setFromMatrixPosition(root.matrixWorld).project(camera);
+  screenPt.setFromMatrixPosition(burger.matrixWorld).project(camera);
   return { x: (screenPt.x + 1) / 2 * innerWidth, y: (1 - screenPt.y) / 2 * innerHeight };
+}
+/* слот конструктора → мировые координаты в плоскости бургера (z = 0) */
+function slotAnchor() {
+  const slot = document.getElementById('bSlot');
+  const r = slot.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const hh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+  const hw = hh * camera.aspect;
+  return { x: (cx / innerWidth * 2 - 1) * hw, y: (1 - cy / innerHeight * 2) * hh };
 }
 addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -1219,6 +1259,7 @@ addEventListener('touchstart', (e) => {
   const t = e.touches[0];
   if (hitLayer(t.clientX, t.clientY)) e.preventDefault();
 }, { passive: false });
+
 const assembleBtn = document.getElementById('assembleBtn');
 assembleBtn.addEventListener('click', () => {
   state.manual = !state.manual;
@@ -1227,13 +1268,15 @@ assembleBtn.addEventListener('click', () => {
   spin.back = !state.manual; // «Собрать обратно» — вращение плавно возвращается в ноль
   spin.vx = spin.vy = spin.vz = 0;
   /* слои разъезжаются в воздухе (spread 0→1) и пружинно садятся обратно (1→0) */
-  gsap.to(state, { spread: state.manual ? 1 : 0, duration: 0.9, ease: 'back.out(1.2)', overwrite: true });
+  gsap.to(lay, { spread: state.manual ? 1 : 0, duration: 0.9, ease: 'back.out(1.2)' });
 });
 
+/* ---------- кадр ---------- */
 const clock = new THREE.Clock();
 function frame() {
   const t = clock.getElapsedTime();
   const e = state.explode;
+  const sp = lay.spread;
   mouse.x += (mouse.tx - mouse.x) * 0.06;
   mouse.y += (mouse.ty - mouse.y) * 0.06;
   glow.x += (glow.tx - glow.x) * 0.1;
@@ -1244,17 +1287,20 @@ function frame() {
 
   const w = innerWidth;
   const desk = w > 860;
-  const s = w < 430 ? 0.72 : w < 860 ? 0.9 : 1;
+  const sMul = w < 430 ? 0.72 : w < 860 ? 0.9 : 1;
 
-  const a = state.away;
-  /* десктоп: бургер правее и ниже — не залезает на заголовок слева */
-  const targetX = desk ? 3.6 * (1 - e) + 3.9 * a : 0;
-  const targetY = desk ? -0.55 : 1.1 * (1 - e) - 3.2 * a;
-  burger.position.x += (targetX - burger.position.x) * 0.06;
-  burger.position.y += (targetY + Math.sin(t * 1.2) * 0.12 * (1 - a) - burger.position.y) * 0.08;
-  /* наклон от курсора + вращение пользователя (spin) с инерцией */
-  tilt.x += (mouse.y * 0.35 - tilt.x) * 0.08;
-  tilt.z += (-mouse.x * 0.2 - tilt.z) * 0.08;
+  /* позиция: сцена из T + парение sin(t)*0.14; в конструкторе — прилипание к слоту */
+  let gx = desk ? T.x : 0;
+  let gy = (desk ? T.y : T.my) + Math.sin(t) * 0.14;
+  if (T.lock > 0.001) {
+    const p = slotAnchor();
+    gx += (p.x - gx) * T.lock;
+    gy += (p.y - gy) * T.lock;
+  }
+  burger.position.x += (gx - burger.position.x) * 0.1;
+  burger.position.y += (gy - burger.position.y) * 0.1;
+
+  /* поворот: профиль из T.flip + покачивание + мягкий поворот вслед за курсором (lerp через mouse) + вращение пользователя */
   if (!drag.active) {
     if (spin.back) {
       spin.x *= 0.9; spin.y *= 0.9; spin.z *= 0.9;
@@ -1263,16 +1309,19 @@ function frame() {
       spin.vx *= 0.94; spin.vy *= 0.94; spin.vz *= 0.94;
     }
   }
-  burger.rotation.set(tilt.x + spin.x, t * 0.25 + spin.y, tilt.z + spin.z);
-  burger.scale.setScalar(s * (1 - 0.45 * a));
-  stage.style.opacity = String((1 - 0.75 * a) * stageVis.k);
+  burger.rotation.set(
+    mouse.y * 0.25 + spin.x,
+    T.flip + mouse.x * 0.5 + Math.sin(t * 0.8) * 0.06 + spin.y,
+    T.z + spin.z
+  );
+  burger.scale.setScalar(sMul * T.s);
+  stage.style.opacity = String(1 - T.fade);
 
   /* слои: масштаб появления + разъезд в воздухе (spread) + подъём от перетаскивания и hover */
   const total = LAYERS.reduce((sum, L) => sum + (L.userData.on ? L.userData.h : 0), 0);
   let y = -total / 2 + 0.1;
   let k = 0;
   const hov = state.manual ? hoverLayer : null;
-  const sp = state.spread;
   for (const L of LAYERS) {
     const d = L.userData;
     /* пружинная сборка: при «Собрать обратно» цель подъёма = 0 */
@@ -1286,7 +1335,7 @@ function frame() {
     L.rotation.y = e * 0.25 * (k % 2 ? 1 : -1) + sp * 0.18 * (k % 2 ? -1 : 1);
     const sc = L.scale.x + ((d.on ? 1 : 0.0001) - L.scale.x) * 0.16;
     L.scale.setScalar(sc);
-    L.visible = !glbLoaded && sc > 0.02;
+    L.visible = sc > 0.02;
     if (d.on) { y += d.h; k++; }
   }
   renderer.render(scene, camera);
@@ -1298,11 +1347,8 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  ScrollTrigger.refresh();
 });
-
-/* мягкие блики на булочке: envMapIntensity 0.45, без белого пересвета (цвет #C87528 — в bunMap) */
-MAT.brioche.envMapIntensity = 0.45;
-MAT.toasted.envMapIntensity = 0.45;
 </script>
 </body>
 </html>
