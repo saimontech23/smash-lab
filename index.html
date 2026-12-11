@@ -772,8 +772,8 @@ camera.position.set(0, 0, 10.5);
 camera.lookAt(0, 0, 0);
 
 /* свет: студийный key + тёплый гриль (следует за курсором) + контровой #FF6B00 / #FFB800 */
-scene.add(new THREE.AmbientLight(0xffffff, 0.3));
-const key = new THREE.DirectionalLight(0xfff4e6, 1.9);
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const key = new THREE.DirectionalLight(0xfff4e6, 1.1);
 key.position.set(4, 6, 6);
 key.castShadow = true;
 key.shadow.mapSize.set(1024, 1024);
@@ -918,7 +918,7 @@ const MAT = {
   }
 };
 /* studio-окружение: одинаковая сила отражений для всех материалов (без пересвета) */
-[...Object.values(MAT)].flatMap((m) => (m.isMaterial ? [m] : Object.values(m))).forEach((m) => { m.envMapIntensity = 0.45; });
+[...Object.values(MAT)].flatMap((m) => (m.isMaterial ? [m] : Object.values(m))).forEach((m) => { m.envMapIntensity = 0.35; });
 
 /* ---------- геометрия ---------- */
 const domeGeo = new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -1128,6 +1128,15 @@ new GLTFLoader().load('./burger-double.glb', (gltf) => {
   const factor = 3.2 / Math.max(sz.x, sz.y, sz.z, 1e-6);
   const meshes = [];
   root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  /* перекраска слоёв: тип слоя по имени меша, неизвестные — по высоте y (крайние = булочки, остальные = котлеты) */
+  const PAL = { bun: 0xC87528, patty: 0x4E2714, cheese: 0xFFB000, salad: 0x2E8B57, tomato: 0xD9381E };
+  const kindOf = (name) => /bun/i.test(name) ? 'bun' : /patty/i.test(name) ? 'patty' : /cheese/i.test(name) ? 'cheese' : /salad|lettuce/i.test(name) ? 'salad' : /tomato/i.test(name) ? 'tomato' : null;
+  const ys = meshes.map((m) => new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()).y);
+  const yMin = Math.min(...ys), yMax = Math.max(...ys);
+  meshes.forEach((m, i) => {
+    const kind = kindOf(m.name) || ((ys[i] === yMin || ys[i] === yMax) ? 'bun' : 'patty');
+    m.material = new THREE.MeshStandardMaterial({ color: PAL[kind], roughness: 0.45, metalness: 0.05, envMapIntensity: 0.35, vertexColors: false });
+  });
   const GLB_KEYS = { 'bun-bottom': 'glb-bottom', 'bun-middle': 'glb-mid', 'bun-top': 'glb-top', cheese: 'glb-cheese', patty: 'glb-patty', salad: 'glb-salad', tomato: 'glb-tomato' };
   const glbLayers = meshes.map((m) => {
     const b = new THREE.Box3().setFromObject(m);
@@ -1171,7 +1180,7 @@ const lay = { spread: 0 };                      // spread — пружинная
    x / y — позиция на десктопе, my — по вертикали на мобайле, s — масштаб, z — наклон,
    flip — поворот по Y (π = профиль), fade — прозрачность, lock — 0..1, прилипание к слоту конструктора */
 const T = {};
-const HERO = { x: 1.6, y: -0.55, my: 1.3, s: 1, z: -0.15, flip: 0, fade: 0, lock: 0 };
+const HERO = { x: 2.1, y: -0.55, my: 1.3, s: 2.7, z: -0.15, flip: 0, fade: 0, lock: 0 };
 Object.assign(T, HERO);
 const STEPS = [
   ['#meat',    { x: -1.6, y: -0.3, my: 1.5, s: 1.22, z: 0.05,  flip: Math.PI,     fade: 0, lock: 0 }],
