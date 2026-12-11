@@ -166,8 +166,8 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .dishes{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 .dish{position:relative;z-index:5;background:rgba(18,18,21,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .5s var(--ease),border-color .4s}
 .dish:hover{transform:translateY(-6px);border-color:rgba(255,85,0,.4)}
-.dish-img{position:relative;aspect-ratio:4/3;background:radial-gradient(circle at 30% 30%,#FFB800 0%,#FF5500 45%,#2a0f05 100%)}
-.dish-img img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
+.dish-img{position:relative;height:210px;background:radial-gradient(circle at 30% 30%,#FFB800 0%,#FF5500 45%,#2a0f05 100%)}
+.dish-img img{width:100%;height:210px;object-fit:cover;transition:transform .8s var(--ease)}
 .dish:hover .dish-img img{transform:scale(1.06)}
 .dish.no-img .dish-img img{display:none}
 .dish-body{padding:20px;display:flex;flex-direction:column;gap:8px;flex:1}
@@ -717,14 +717,51 @@ MENU.forEach((d, idx) => {
   });
   dishesEl.appendChild(art);
 });
+/* плавная смена фильтров: скрыть → обновить список → каскадно проявить */
+const FILTER_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const FILTER_HIDDEN = 'translateY(14px) scale(0.97)';
+let filterTimers = [];
 document.querySelectorAll('.filters button').forEach((btn) => {
   btn.addEventListener('click', () => {
     const f = btn.dataset.filter;
     document.querySelectorAll('.filters button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-    document.querySelectorAll('.dish').forEach((card) => {
-      const show = f === 'all' || card.dataset.tags.split(' ').includes(f);
-      card.hidden = !show;
+    filterTimers.forEach(clearTimeout);
+    filterTimers = [];
+    const cards = [...document.querySelectorAll('.dish')];
+
+    // 1. плавно скрываем текущие видимые карточки
+    cards.filter((c) => !c.hidden).forEach((c) => {
+      c.style.transition = `all 0.25s ${FILTER_EASE}`;
+      c.style.opacity = '0';
+      c.style.transform = FILTER_HIDDEN;
     });
+
+    // 2. через 180ms обновляем список и проявляем новые карточки со stagger 50ms
+    filterTimers.push(setTimeout(() => {
+      const shown = cards.filter((card) => {
+        const show = f === 'all' || card.dataset.tags.split(' ').includes(f);
+        card.hidden = !show;
+        return show;
+      });
+      shown.forEach((card, i) => {
+        card.style.transition = 'none';
+        card.style.opacity = '0';
+        card.style.transform = FILTER_HIDDEN;
+        void card.offsetHeight;
+        const delay = i * 50;
+        filterTimers.push(setTimeout(() => {
+          card.style.transition = `all 0.25s ${FILTER_EASE}`;
+          card.style.opacity = '1';
+          card.style.transform = 'translateY(0) scale(1)';
+        }, delay));
+        // снимаем inline-стили, чтобы вернулся hover-эффект из CSS
+        filterTimers.push(setTimeout(() => {
+          card.style.transition = '';
+          card.style.opacity = '';
+          card.style.transform = '';
+        }, delay + 300));
+      });
+    }, 180));
   });
 });
 
