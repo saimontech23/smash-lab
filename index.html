@@ -22,7 +22,10 @@
 [hidden]{display:none!important}
 html,body{max-width:100%}
 /* переносы длинных слов, чтобы текст не вылезал за экран на 360px */
-h1,h2,h3,p,li,a,button{overflow-wrap:break-word}
+h3,p,li,a,button{overflow-wrap:break-word}
+h1,h2{word-break:normal !important;overflow-wrap:normal !important;hyphens:none !important}
+h1{font-size:clamp(1.65rem,7.2vw,3.6rem) !important}
+h1 em{display:block}
 .b-grid>*,.o-grid>*,.cards>*,.dishes>*,.row2>*{min-width:0}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
@@ -254,7 +257,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
   .logo{font-size:16px}
   .hdr-r{gap:8px}
   .hdr-cta{padding:9px 13px;font-size:13px}
-  .hero h1{font-size:clamp(36px,11.5vw,56px)}
+  h1{font-size:26px !important}
   .philo-copy h2,.meat-head h2,.menu-head h2,.o-title,.b-title{font-size:clamp(32px,9.5vw,44px)}
   .hero-stats>div{flex:1 1 30%}
   .hero-stats b{font-size:22px}
