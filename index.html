@@ -118,8 +118,9 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .callout{position:absolute;transform:translateY(-50%);white-space:nowrap;padding:9px 14px;border-radius:14px;background:rgba(18,18,21,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);font-size:13px;color:var(--muted)}
 .callout b{color:var(--text);font-weight:600;margin-right:4px}
 .callout::after{content:"";position:absolute;top:50%;width:min(14vw,160px);height:1px;background:linear-gradient(90deg,rgba(255,184,0,.7),rgba(255,184,0,0))}
-.callout.l{left:clamp(16px,3vw,48px)}
-.callout.l::after{left:100%}
+.callout.l{left:44%}
+.callout.l:nth-child(2){left:46%}.callout.l:nth-child(3){left:48%}
+.callout.l::after{left:100%;width:min(5vw,56px)}
 .callout.r{right:clamp(16px,3vw,48px)}
 .callout.r::after{right:100%;background:linear-gradient(270deg,rgba(255,184,0,.7),rgba(255,184,0,0))}
 .callout.l:nth-child(1){top:34%}.callout.l:nth-child(2){top:52%}.callout.l:nth-child(3){top:70%}
@@ -1166,8 +1167,8 @@ const HERO = { x: 2.25, y: -0.55, my: 1.3, s: 1.6, z: -0.15, flip: 0, fade: 0, l
 Object.assign(T, HERO);
 const STEPS = [
   ['#meat',    { x: -1.6, y: -0.3, my: 1.5, s: 1.22, z: 0.05,  flip: Math.PI,     fade: 0, lock: 0 }],
-  ['#explode', { x: 2.15, y: 0,    my: 1.2, s: 1.85, z: 0,     flip: Math.PI * 2, fade: 0, lock: 0 }],
-  ['#builder', { x: 2.2,  y: 0.1,  my: 1.0, s: 1.9,  z: 0,     flip: Math.PI * 2, fade: 0, lock: 1 }],
+  ['#explode', { x: 2.15, y: 0,    my: 1.2, s: 1.15, z: 0,     flip: Math.PI * 2, fade: 0, lock: 0 }],
+  ['#builder', { x: 2.2,  y: 0.1,  my: 1.0, s: 1.15, z: 0,     flip: Math.PI * 2, fade: 0, lock: 1 }],
   ['#menu',    { x: 1.6,  y: 3.6,  my: 3.6, s: 0.8,  z: 0,     flip: Math.PI * 2, fade: 1, lock: 0 }]
 ];
 let prevVals = { ...HERO };
@@ -1318,17 +1319,19 @@ assembleBtn.addEventListener('click', () => {
   gsap.to(lay, { spread: state.manual ? 1 : 0, duration: 0.9, ease: 'back.out(1.2)' });
 });
 
-/* выноски видны, пока секция «Взрыв-схема» в кадре */
-ScrollTrigger.create({
-  trigger: '#explode', start: 'top 40%', end: 'bottom 60%',
-  onToggle: (s) => document.getElementById('callouts').classList.toggle('on', s.isActive)
-});
+/* выноски видны только когда бургер полностью разобран на слои (скролл-прогресс взрыва) */
+const calloutsEl = document.getElementById('callouts');
+let calloutsOn = false;
 
 /* ---------- кадр ---------- */
 const clock = new THREE.Clock();
 function frame() {
   const t = clock.getElapsedTime();
   const e = state.explode;
+  if ((e > 0.8) !== calloutsOn) {
+    calloutsOn = e > 0.8;
+    calloutsEl.classList.toggle('on', calloutsOn);
+  }
   const sp = lay.spread;
   mouse.x += (mouse.tx - mouse.x) * 0.06;
   mouse.y += (mouse.ty - mouse.y) * 0.06;
@@ -1383,7 +1386,7 @@ function frame() {
     const goal = d.dragY + d.hoverT * 0.12;
     d.vy = (goal - d.lift) * 0.14 + d.vy * 0.72;
     d.lift += d.vy;
-    const base = (y + e * 0.2 * k) * (1 + 0.6 * sp); // разъезд расширяет стопку от центра
+    const base = (y + e * 0.14 * k) * (1 + 0.6 * sp); // разъезд расширяет стопку от центра
     L.position.y += (base + d.lift - L.position.y) * 0.12;
     L.rotation.y = e * 0.25 * (k % 2 ? 1 : -1) + sp * 0.18 * (k % 2 ? -1 : 1);
     const sc = L.scale.x + ((d.on ? 1 : 0.0001) - L.scale.x) * 0.16;
