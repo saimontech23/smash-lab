@@ -20,7 +20,10 @@
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-html,body{overflow-x:hidden;max-width:100%}
+html,body{max-width:100%}
+/* переносы длинных слов, чтобы текст не вылезал за экран на 360px */
+h1,h2,h3,p,li,a,button{overflow-wrap:break-word}
+.b-grid>*,.o-grid>*,.cards>*,.dishes>*,.row2>*{min-width:0}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
@@ -53,7 +56,10 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .nav{display:flex;gap:30px}
 .nav a{font-size:14px;color:var(--muted);transition:color .3s}
 .nav a:hover{color:var(--text)}
-.hdr-r{display:flex;align-items:center;gap:12px}
+.hdr-r{position:relative;z-index:2;display:flex;align-items:center;gap:12px}
+.hdr-cta{white-space:nowrap;transition:opacity .3s var(--ease),transform .4s var(--ease)}
+/* при открытом меню кнопка «Заказать» прячется, бургер остаётся для закрытия */
+.nav.open ~ .hdr-r .hdr-cta{opacity:0;pointer-events:none}
 .burger{display:none;width:44px;height:44px;border:0;background:var(--surface-2);border-radius:14px;cursor:pointer;align-items:center;justify-content:center;flex-direction:column;gap:5px}
 .burger span{width:18px;height:2px;background:var(--text);border-radius:2px;transition:transform .4s var(--ease)}
 .burger[aria-expanded="true"] span:first-child{transform:translateY(3.5px) rotate(45deg)}
@@ -223,7 +229,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
   .explode{padding:88px 0;min-height:0}
   .explode .wrap{position:static;min-height:0;padding-top:0;padding-bottom:0;gap:32px}
   .callouts{display:none}
-  .nav{position:fixed;inset:0;background:rgba(9,9,11,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);flex-direction:column;justify-content:center;align-items:center;gap:26px;opacity:0;pointer-events:none;transition:opacity .4s var(--ease)}
+  .nav{position:fixed;z-index:1;inset:0;background:rgba(9,9,11,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);flex-direction:column;justify-content:center;align-items:center;gap:26px;opacity:0;pointer-events:none;transition:opacity .4s var(--ease)}
   .nav a{font-family:Unbounded,sans-serif;font-weight:900;font-size:28px;color:var(--text);letter-spacing:-.03em}
   .nav.open{opacity:1;pointer-events:auto}
   .burger{display:flex}
@@ -231,12 +237,11 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
   .assemble{bottom:20px;right:var(--gutter)}
   .hero-stats{gap:22px}
   .hero-stats b{font-size:26px}
-  .hdr-r .btn.sm{display:none}
   .philo-copy{margin-left:0;padding:26px 22px;background:rgba(9,9,11,.78)}
   .o-form{padding:22px}
   .b-slot{height:260px}
 }
-@media (max-width:640px){
+@media (max-width:768px){
   .cards,.dishes{grid-template-columns:1fr}
   .card{min-height:0}
   .card:nth-child(2),.card:nth-child(4){margin-top:0}
@@ -246,9 +251,13 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
   .receipt{padding:26px 22px}
 }
 @media (max-width:430px){
-  :root{--gutter:16px}
-  .hero h1{font-size:clamp(40px,12vw,56px)}
+  .logo{font-size:16px}
+  .hdr-r{gap:8px}
+  .hdr-cta{padding:9px 13px;font-size:13px}
+  .hero h1{font-size:clamp(36px,11.5vw,56px)}
+  .philo-copy h2,.meat-head h2,.menu-head h2,.o-title,.b-title{font-size:clamp(32px,9.5vw,44px)}
   .hero-stats>div{flex:1 1 30%}
+  .hero-stats b{font-size:22px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition-duration:.01ms!important}
@@ -269,7 +278,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
       <a href="#order">Доставка</a>
     </nav>
     <div class="hdr-r">
-      <a class="btn sm magnetic" href="#builder">Быстрый заказ</a>
+      <a class="btn sm hdr-cta" href="#order">Заказать</a>
       <button class="burger" id="burgerBtn" aria-label="Открыть меню" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
     </div>
   </div>
